@@ -22,6 +22,7 @@
 | 📷 **Fast ingestion** | Take a photo of a receipt or upload a PDF/JPG. Extraction fills in the product, brand, purchase date and warranty length, and you confirm them on an editable card. |
 | 🔔 **Expiration reminders** | Push notifications **30 days** and **7 days** before a warranty expires. |
 | 🤖 **AI assistant and claim letters** | Describe the problem in your own words. The assistant gives a coverage verdict and drafts a formal claim letter you can copy with one tap. |
+| ♿ **Accessibility** | Built to Israeli accessibility law (IS 5568 / WCAG 2.0 AA): screen readers, scalable text, high contrast, large touch targets and a published accessibility statement. See [ACCESSIBILITY.md](ACCESSIBILITY.md). |
 
 > ⚖️ Covered AI is informational only and does not provide legal advice. Verdicts and claim letters are drafts, and dealing with stores and repair centers stays the user's responsibility.
 
@@ -68,6 +69,7 @@ Home ── 🔔 ──▶ Reminders ── View details ──▶ Item details
 |---|---|
 | [`Covered-AI-PRD.md`](Covered-AI-PRD.md) | The full PRD |
 | [`Covered-AI-Stitch-Screens.md`](Covered-AI-Stitch-Screens.md) | Detailed screen spec and status in Stitch |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | Accessibility requirements under Israeli law, per-screen checklist and draft accessibility statement |
 | [`stitch-screens/`](stitch-screens/) | Screenshots of all screens |
 | [`CLAUDE.md`](CLAUDE.md) | Guidance for Claude Code working in the repo |
 

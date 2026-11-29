@@ -43,6 +43,9 @@ The system continuously tracks active warranties against real-time system clocks
 ### Warranty AI Assistant & Claim Drafting
 A localized conversational agent ingests manufacturer warranty conditions to deliver clear, unambiguous coverage evaluations. When a defect falls within legal or commercial terms, the assistant automatically synthesizes an itemized customer service inquiry letter, ready to copy and send without requiring third-party mailbox integrations in Phase 1.
 
+### Accessibility (Israeli Law Compliance)
+Covered AI is a service offered to the public, so it must be accessible to people with disabilities under the Equal Rights for Persons with Disabilities Law (1998) and regulation 35 of the Accessibility Adjustments for Service Regulations (2013). The app targets Israeli Standard IS 5568 (based on WCAG 2.0) at level AA, and follows the WCAG 2.1 AA mobile criteria as well. Accessibility is built into the native interface rather than added through an overlay widget: full VoiceOver and TalkBack support, text that scales with the OS font size up to 200%, AA color contrast, warranty status conveyed by text and icon as well as color, touch targets of at least 44pt/48dp with alternatives to gestures, respect for Reduce Motion, and plain-language AI output. A published accessibility statement with the accessibility coordinator's contact details is reachable from Settings and from the onboarding screen (Screen 7). Full requirements, the per-screen acceptance checklist and a draft statement are in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
 ## 5. Business Considerations & Risk Management
 
 ### Competitive Landscape
@@ -54,12 +57,14 @@ Phase 1 provides unrestricted free access to maximize organic acquisition, refin
 ### Legal Disclaimer & Compliance
 Covered AI operates exclusively as an assistive organizational and informational instrument. The platform does not dispense formal legal counsel. A mandatory onboarding agreement requires users to acknowledge that claim letters and policy verdicts are synthesized drafts, and that direct communication, negotiations, and disputes with merchants and certified repair facilities remain the user's ultimate responsibility.
 
+Accessibility is a legal compliance requirement, not an optional enhancement: a public service that is not accessible exposes the operator to claims under the Equal Rights for Persons with Disabilities Law. Compliance with IS 5568 level AA is part of the release criteria, verified against the checklist in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
 ## 6. UI/UX Screen Specifications (Stitch Design Blueprint)
 
-The interface adheres to a minimalist visual philosophy characterized by progressive disclosure, generous negative space, neutral palettes, and low cognitive load.
+The interface adheres to a minimalist visual philosophy characterized by progressive disclosure, generous negative space, neutral palettes, and low cognitive load. Every screen must also meet the accessibility requirements in [ACCESSIBILITY.md](ACCESSIBILITY.md): labeled controls for screen readers, scalable text, AA contrast, status shown in text as well as color, and large touch targets.
 
 ### Screen 0: Legal Terms & Onboarding Gate
-A focused onboarding card presented on a neutral canvas. The layout details the informational nature of the service, potential optical scan discrepancies, and user responsibilities regarding vendor interactions. An explicit acknowledgment checkbox unlocks the primary access button, establishing compliance before granting access to the home interface.
+A focused onboarding card presented on a neutral canvas. The layout details the informational nature of the service, potential optical scan discrepancies, and user responsibilities regarding vendor interactions. An explicit acknowledgment checkbox unlocks the primary access button, establishing compliance before granting access to the home interface. A footer link opens the accessibility statement (Screen 7).
 
 ### Screen 1: Home Dashboard (Minimalist Hub)
 The central operational screen features a restrained top navigation bar with the brand logo, an unread notification bell, and a persistent conversational AI shortcut. Directly beneath, an alert banner surfaces equipment approaching expiration within 30 days. The core body comprises a tidy card feed of stored household items, each presenting only the product name, acquisition date, and a color-coded warranty status badge. Detailed purchase metadata remains suppressed until direct item interaction. A floating, centered action button facilitates immediate product registration.
@@ -78,3 +83,6 @@ A clean modal drawer accessible from the dashboard notification icon. It categor
 
 ### Screen 6: Warranty AI Assistant & Customer Support Claim Drafter
 A context-aware messaging interface populated with the active product metadata. The user describes the mechanical or electronic defect in conversational language. The AI parses policy terms and returns a definitive, plain-language coverage verdict. Immediately below the evaluation, the assistant renders an interactive action card containing a pre-composed, formal claim notice addressed to the merchant or importer, accompanied by a single-tap button to copy the drafted text to the system clipboard.
+
+### Screen 7: Accessibility Statement
+A plain, text-first page reachable from Settings → Accessibility and from the onboarding footer, as required by regulation 35ה. It states the standard the app meets (IS 5568, WCAG 2.0 level AA), summarizes the accessibility features, lists known limitations, and gives the accessibility coordinator's name, phone and email as tappable links, along with a feedback form and the date of the last update.
