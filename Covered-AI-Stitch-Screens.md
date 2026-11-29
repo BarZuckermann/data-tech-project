@@ -101,6 +101,14 @@
 
 ---
 
+### Global component — Accessibility button & menu (all screens) ⏳ to design
+- A 48px sage circle with a white universal-access icon, fixed **bottom-left** on screens 0–6, 16px from the edge and above the bottom nav bar. It stays clear of the centered **+** button and stays visible above the scrims on Screens 2 and 5.
+- A small amber dot on the button when any adjustment is on.
+- Tapping it opens an **"Accessibility"** bottom sheet: Text size stepper (100%–200%), and toggles for High contrast, Grayscale, Highlight links and buttons, Readable font, Text spacing, Stop animations and Strong focus indicator. Then a **Reset all** pill button and links to **Accessibility statement** and **Report an accessibility problem**.
+- Full spec: [Covered-AI-Accessibility.md](Covered-AI-Accessibility.md) · interactive reference: [prototype/accessibility-widget.html](prototype/accessibility-widget.html)
+
+---
+
 ## User Flow
 
 ```
@@ -126,6 +134,7 @@ All 7 screens exist in the Stitch project. Each screenshot was reviewed against 
 | 4 — Product Master Detail View | `35ec7deabcf04d36a39e700b302c59f6` | ✅ Matches spec |
 | 5 — Expiration Reminders Drawer | `0ba6e6367fd9480ba2861f180b37209a` | ✏️ Edit sent: subtitle no longer mentions "renew coverage" (out of MVP scope) |
 | 6 — Warranty AI Assistant & Claim Drafter | `0ac707d81e9246d3a77b464a9e10fe28` | ✏️ Edit sent: removed "Send Email" / "Export PDF" (PRD Phase 1 has no mailbox integration; copy only), removed "98% match", fixed overlapping fade caption |
+| Global — Accessibility button & menu | — | ⏳ Not yet in Stitch. Add the button to screens 0–6 and design the menu sheet per [Covered-AI-Accessibility.md](Covered-AI-Accessibility.md) |
 
 **Local screenshots:** [`stitch-screens/`](stitch-screens/) contains a PNG of each screen, taken 2026-11-22 *before* the ✏️ edits.
 

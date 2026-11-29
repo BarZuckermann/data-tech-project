@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Covered AI · Accessibility menu prototype</title>
+<style>
+  :root {
+    --sage: #2F5D50;
+    --canvas: #F7F7F5;
+    --ink: #1C2421;
+    --muted: #5B6662;
+    --card: #FFFFFF;
+    --line: #E3E5E1;
+    --green: #2E7D4F;
+    --amber: #8A5A00;
+    --amber-bg: #FFF1D6;
+    --red: #A33A32;
+    --red-bg: #FBE4E1;
+    --green-bg: #E2F2E8;
+    --scale: 1;
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --head: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #DCDFDA; font-family: var(--font); color: var(--ink);
+  }
+  .phone {
+    position: relative; width: 390px; height: 800px; max-width: 100vw; max-height: 100vh;
+    background: var(--canvas); border-radius: 36px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    display: flex; flex-direction: column;
+  }
+  .app { flex: 1; overflow-y: auto; padding: 16px 16px 140px; font-size: calc(15px * var(--scale)); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-family: var(--head); font-weight: 800; font-size: 1.2em; color: var(--sage); }
+  .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent; color: var(--ink); cursor: pointer; position: relative; display: grid; place-items: center; }
+  .icon-btn .dot { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .banner { background: var(--amber-bg); color: var(--amber); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 20px; }
+  .banner a { color: var(--amber); font-weight: 600; }
+  h1 { font-family: var(--head); font-size: 1.3em; margin: 0 0 12px; }
+  h1 span { color: var(--muted); font-weight: 500; }
+  .card { background: var(--card); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .card a { color: inherit; text-decoration: none; font-weight: 600; }
+  .card small { display: block; color: var(--muted); font-size: .85em; margin-top: 2px; font-weight: 400; }
+  .badge { border-radius: 999px; padding: 4px 10px; font-size: .8em; font-weight: 600; white-space: nowrap; }
+  .b-active { background: var(--green-bg); color: var(--green); }
+  .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .b-red { background: var(--red-bg); color: var(--red); }
+  .fab { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); width: 60px; height: 60px; border-radius: 50%; border: none; background: var(--sage); color: #fff; font-size: 30px; cursor: pointer; box-shadow: 0 6px 18px rgba(47,93,80,.35); }
+  nav.bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: #fff; border-top: 1px solid var(--line); display: flex; justify-content: space-around; align-items: center; font-size: calc(12px * var(--scale)); }
+  nav.bottom a { color: var(--muted); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; justify-content: center; }
+  nav.bottom a[aria-current] { color: var(--sage); font-weight: 600; }
+
+  /* Accessibility button */
+  .a11y-btn {
+    position: absolute; left: 16px; bottom: 88px; z-index: 30;
+    width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff;
+    background: var(--sage); color: #fff; cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .a11y-btn .active-dot { display: none; position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: #F2B33D; border: 2px solid #fff; }
+  .a11y-btn.customized .active-dot { display: block; }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(20,28,25,.45); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86%;
+    background: #fff; border-radius: 20px 20px 0 0; padding: 8px 20px 24px; overflow-y: auto;
+    transform: translateY(100%); transition: transform .25s ease; font-size: calc(15px * var(--scale));
+  }
+  .open .scrim { opacity: 1; pointer-events: auto; }
+  .open .sheet { transform: translateY(0); }
+  .grabber { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 6px auto 12px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sheet-head h2 { font-family: var(--head); font-size: 1.25em; margin: 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row:last-of-type { border-bottom: none; }
+  .row .label { display: flex; flex-direction: column; }
+  .row .label small { color: var(--muted); font-size: .82em; }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--canvas); font-size: 20px; cursor: pointer; color: var(--ink); }
+  .stepper output { min-width: 48px; text-align: center; font-weight: 600; }
+  .switch { position: relative; width: 52px; height: 32px; flex: none; border-radius: 999px; border: none; background: #C9CEC9; cursor: pointer; padding: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s; }
+  .switch[aria-checked="true"] { background: var(--sage); }
+  .switch[aria-checked="true"]::after { left: 23px; }
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .reset { min-height: 48px; border-radius: 999px; border: 1.5px solid var(--sage); background: #fff; color: var(--sage); font-weight: 600; font-size: 1em; cursor: pointer; }
+  .links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .links a { color: var(--sage); font-weight: 600; padding: 10px 0; }
+  .note { color: var(--muted); font-size: .8em; margin-top: 10px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ===== Adjustments ===== */
+  .phone.a-contrast { --canvas: #FFFFFF; --ink: #000; --muted: #222; --card: #fff; --line: #000; --sage: #123A30; --amber: #5A3A00; --red: #7A1F18; --green: #14502E; }
+  .phone.a-contrast .card, .phone.a-contrast .banner, .phone.a-contrast .badge { border: 2px solid #000; box-shadow: none; }
+  .phone.a-contrast .b-amber::before { content: "⚠ "; }
+  .phone.a-contrast .b-red::before { content: "✖ "; }
+  .phone.a-contrast .b-active::before { content: "✔ "; }
+  .phone.a-gray { filter: grayscale(1); }
+  .phone.a-links a { text-decoration: underline !important; text-underline-offset: 3px; }
+  .phone.a-links button, .phone.a-links a { outline: 2px dashed var(--sage); outline-offset: 2px; }
+  .phone.a-font { --font: Verdana, Tahoma, "DejaVu Sans", sans-serif; --head: Verdana, Tahoma, "DejaVu Sans", sans-serif; }
+  .phone.a-spacing .app, .phone.a-spacing .sheet { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }
+  .phone.a-spacing p { margin-bottom: 2em; }
+  .phone.a-motion *, .phone.a-motion *::before, .phone.a-motion *::after { transition: none !important; animation: none !important; }
+  .phone.a-focus *:focus-visible { outline: 4px solid #F2B33D !important; outline-offset: 3px; box-shadow: 0 0 0 7px #000 !important; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <main class="app" id="app" aria-label="Home">
+    <div class="topbar">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        Covered AI
+      </div>
+      <div>
+        <button class="icon-btn" aria-label="Notifications, 2 unread">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg>
+          <span class="dot" aria-hidden="true"></span>
+        </button>
+        <button class="icon-btn" aria-label="AI assistant">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="banner" role="status">
+      <span>2 items expire within 30 days</span>
+      <a href="#">Review →</a>
+    </div>
+
+    <h1>My Vault <span>· 5 items</span></h1>
+    <ul style="list-style:none;margin:0;padding:0">
+      <li class="card"><a href="#">Samsung Refrigerator<small>Purchased Mar 12, 2025</small></a><span class="badge b-active">Active</span></li>
+      <li class="card"><a href="#">Dyson V15 Vacuum<small>Purchased Dec 2, 2024</small></a><span class="badge b-amber">18 days left</span></li>
+      <li class="card"><a href="#">MacBook Air M3<small>Purchased Nov 20, 2024</small></a><span class="badge b-red">5 days left</span></li>
+      <li class="card"><a href="#">Bosch Cordless Drill<small>Purchased Jun 8, 2025</small></a><span class="badge b-active">Active</span></li>
+      <li class="card"><a href="#">LG OLED TV<small>Purchased Jan 15, 2023</small></a><span class="badge b-red">Expired</span></li>
+    </ul>
+  </main>
+
+  <button class="fab" aria-label="Add an item">+</button>
+
+  <nav class="bottom" aria-label="Main">
+    <a href="#" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Items</a>
+    <span style="width:60px" aria-hidden="true"></span>
+    <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Claims</a>
+    <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+  </nav>
+
+  <!-- Accessibility button: present on every screen, bottom-left -->
+  <button class="a11y-btn" id="a11yBtn" aria-label="Accessibility options" aria-haspopup="dialog" aria-expanded="false" aria-controls="a11ySheet">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="6.8" r="1.4" fill="currentColor" stroke="none"/>
+      <path d="M6.5 9.5c3.6 1 7.4 1 11 0"/><path d="M12 10.3v4"/><path d="M12 14.3l-2.6 4.2M12 14.3l2.6 4.2"/>
+    </svg>
+    <span class="active-dot" aria-hidden="true"></span>
+  </button>
+
+  <div class="scrim" id="scrim"></div>
+  <section class="sheet" id="a11ySheet" role="dialog" aria-modal="true" aria-labelledby="a11yTitle" hidden>
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="a11yTitle">Accessibility</h2>
+      <button class="icon-btn" id="closeBtn" aria-label="Close accessibility menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="row">
+      <div class="label" id="lbl-size">Text size<small>Up to 200%</small></div>
+      <div class="stepper" role="group" aria-labelledby="lbl-size">
+        <button id="sizeDown" aria-label="Decrease text size">−</button>
+        <output id="sizeOut" aria-live="polite">100%</output>
+        <button id="sizeUp" aria-label="Increase text size">+</button>
+      </div>
+    </div>
+    <div class="row"><div class="label" id="l-contrast">High contrast<small>Stronger colors, badges with icons</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-contrast" data-key="contrast"></button></div>
+    <div class="row"><div class="label" id="l-gray">Grayscale<small>Remove color</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-gray" data-key="gray"></button></div>
+    <div class="row"><div class="label" id="l-links">Highlight links and buttons<small>Underline and outline what you can tap</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-links" data-key="links"></button></div>
+    <div class="row"><div class="label" id="l-font">Readable font<small>Plain, wide letter forms</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-font" data-key="font"></button></div>
+    <div class="row"><div class="label" id="l-spacing">Text spacing<small>More space between lines and letters</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-spacing" data-key="spacing"></button></div>
+    <div class="row"><div class="label" id="l-motion">Stop animations<small>No sliding or moving parts</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-motion" data-key="motion"></button></div>
+    <div class="row"><div class="label" id="l-focus">Strong focus indicator<small>For keyboard and switch control</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="l-focus" data-key="focus"></button></div>
+
+    <div class="actions">
+      <button class="reset" id="resetBtn">Reset all</button>
+      <div class="links">
+        <a href="../Covered-AI-Accessibility.md#5-accessibility-statement">Accessibility statement</a>
+        <a href="#">Report an accessibility problem</a>
+      </div>
+      <p class="note">Covered AI follows Israeli Standard IS 5568 (WCAG 2.0 AA). Your choices are saved on this device.</p>
+    </div>
+  </section>
+  <div class="sr-only" aria-live="polite" id="announcer"></div>
+</div>
+
+<script>
+(function () {
+  const phone = document.getElementById('phone');
+  const btn = document.getElementById('a11yBtn');
+  const sheet = document.getElementById('a11ySheet');
+  const scrim = document.getElementById('scrim');
+  const closeBtn = document.getElementById('closeBtn');
+  const sizeOut = document.getElementById('sizeOut');
+  const announcer = document.getElementById('announcer');
+  const switches = [...sheet.querySelectorAll('.switch')];
+  const KEY = 'coveredai.a11y';
+  const defaults = { size: 100, contrast: false, gray: false, links: false, font: false, spacing: false, motion: false, focus: false };
+
+  let state = { ...defaults };
+  try { state = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && !('motionSet' in state)) state.motion = true;
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function apply() {
+    phone.style.setProperty('--scale', state.size / 100);
+    sizeOut.textContent = state.size + '%';
+    document.getElementById('sizeDown').disabled = state.size <= 100;
+    document.getElementById('sizeUp').disabled = state.size >= 200;
+    ['contrast', 'gray', 'links', 'font', 'spacing', 'motion', 'focus'].forEach(k => phone.classList.toggle('a-' + k, !!state[k]));
+    switches.forEach(s => s.setAttribute('aria-checked', String(!!state[s.dataset.key])));
+    const customized = Object.keys(defaults).some(k => state[k] !== defaults[k]);
+    btn.classList.toggle('customized', customized);
+    btn.setAttribute('aria-label', customized ? 'Accessibility options, adjustments on' : 'Accessibility options');
+  }
+
+  function announce(msg) { announcer.textContent = ''; setTimeout(() => { announcer.textContent = msg; }, 30); }
+
+  function open() {
+    sheet.hidden = false;
+    requestAnimationFrame(() => phone.classList.add('open'));
+    btn.setAttribute('aria-expanded', 'true');
+    document.getElementById('app').setAttribute('aria-hidden', 'true');
+    closeBtn.focus();
+  }
+  function close() {
+    phone.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+    document.getElementById('app').removeAttribute('aria-hidden');
+    setTimeout(() => { sheet.hidden = true; }, state.motion ? 0 : 250);
+    btn.focus();
+  }
+
+  btn.addEventListener('click', () => (btn.getAttribute('aria-expanded') === 'true' ? close() : open()));
+  closeBtn.addEventListener('click', close);
+  scrim.addEventListener('click', close);
+
+  sheet.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...sheet.querySelectorAll('button:not([disabled]), a[href]')];
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  switches.forEach(s => s.addEventListener('click', () => {
+    const k = s.dataset.key;
+    state[k] = !state[k];
+    if (k === 'motion') state.motionSet = true;
+    apply(); save();
+    announce(document.getElementById(s.getAttribute('aria-labelledby')).firstChild.textContent.trim() + (state[k] ? ' on' : ' off'));
+  }));
+
+  document.getElementById('sizeUp').addEventListener('click', () => { state.size = Math.min(200, state.size + 25); apply(); save(); });
+  document.getElementById('sizeDown').addEventListener('click', () => { state.size = Math.max(100, state.size - 25); apply(); save(); });
+  document.getElementById('resetBtn').addEventListener('click', () => { state = { ...defaults, motionSet: true }; apply(); save(); announce('All accessibility settings reset'); });
+
+  apply();
+})();
+</script>
+</body>
+</html>
