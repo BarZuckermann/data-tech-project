@@ -54,6 +54,9 @@ Phase 1 provides unrestricted free access to maximize organic acquisition, refin
 ### Legal Disclaimer & Compliance
 Covered AI operates exclusively as an assistive organizational and informational instrument. The platform does not dispense formal legal counsel. A mandatory onboarding agreement requires users to acknowledge that claim letters and policy verdicts are synthesized drafts, and that direct communication, negotiations, and disputes with merchants and certified repair facilities remain the user's ultimate responsibility.
 
+### Accessibility Compliance
+Israeli law requires apps that serve the public in Israel to be accessible to people with disabilities. Covered AI targets Israeli Standard IS 5568 (WCAG 2.0 level AA) on every screen, publishes an accessibility statement, and adds a global accessibility button and menu. Full spec: [Covered-AI-Accessibility.md](Covered-AI-Accessibility.md).
+
 ## 6. UI/UX Screen Specifications (Stitch Design Blueprint)
 
 The interface adheres to a minimalist visual philosophy characterized by progressive disclosure, generous negative space, neutral palettes, and low cognitive load.
@@ -78,3 +81,6 @@ A clean modal drawer accessible from the dashboard notification icon. It categor
 
 ### Screen 6: Warranty AI Assistant & Customer Support Claim Drafter
 A context-aware messaging interface populated with the active product metadata. The user describes the mechanical or electronic defect in conversational language. The AI parses policy terms and returns a definitive, plain-language coverage verdict. Immediately below the evaluation, the assistant renders an interactive action card containing a pre-composed, formal claim notice addressed to the merchant or importer, accompanied by a single-tap button to copy the drafted text to the system clipboard.
+
+### Global Component: Accessibility Button & Menu
+Every screen (0–6) carries a 48px circular accessibility button, fixed in the bottom-left corner above the bottom navigation bar and clear of the centered add button. It stays visible above sheets and drawers. Tapping it opens an "Accessibility" bottom sheet with: text size (100%–200%), high contrast, grayscale, highlight links and buttons, readable font, text spacing, stop animations, strong focus indicator, and reset all, plus links to the accessibility statement and to report an accessibility problem. Changes apply instantly across the app and are saved on the device. The same options are available under Settings → Accessibility. See [Covered-AI-Accessibility.md](Covered-AI-Accessibility.md) and the interactive prototype in [prototype/accessibility-widget.html](prototype/accessibility-widget.html).

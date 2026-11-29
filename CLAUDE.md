@@ -17,6 +17,8 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 | `Covered-AI-PRD.md` | The full PRD and the product's source of truth: problem, KPIs, MVP scope, business, and the screen spec (section 6) |
 | `Covered-AI-Stitch-Screens.md` | Detailed spec of the 7 screens in Stitch, sample data, user flow, and each screen's ID and status |
 | `stitch-screens/` | PNG of each screen (0–6), named `<number>-<name>.png` |
+| `Covered-AI-Accessibility.md` | Accessibility feature spec: the global accessibility button and menu, IS 5568 requirements, accessibility statement |
+| `prototype/accessibility-widget.html` | Clickable HTML prototype of the accessibility button and menu |
 
 ## Working rules
 
@@ -32,6 +34,7 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 - Expiration reminders 30 days and 7 days before expiry.
 - AI assistant: a coverage verdict plus a claim letter with **copy to clipboard only**. Phase 1 has no email sending, mailbox integration or PDF export.
 - A mandatory legal disclaimer: the app is informational only, not legal advice, and claim letters and verdicts are drafts.
+- Accessibility (required by Israeli law): every screen meets IS 5568 / WCAG 2.0 AA and has the accessibility button in the bottom-left corner that opens the accessibility menu. See `Covered-AI-Accessibility.md`.
 
 ## Stitch
 

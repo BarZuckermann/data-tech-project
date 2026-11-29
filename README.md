@@ -22,6 +22,7 @@
 | 📷 **Fast ingestion** | Take a photo of a receipt or upload a PDF/JPG. Extraction fills in the product, brand, purchase date and warranty length, and you confirm them on an editable card. |
 | 🔔 **Expiration reminders** | Push notifications **30 days** and **7 days** before a warranty expires. |
 | 🤖 **AI assistant and claim letters** | Describe the problem in your own words. The assistant gives a coverage verdict and drafts a formal claim letter you can copy with one tap. |
+| ♿ **Accessibility** | An accessibility button in the bottom corner of every screen opens a menu of adjustments: text size, high contrast, grayscale, highlighted links, readable font, text spacing, stop animations and a strong focus indicator. Built to Israeli Standard IS 5568 (WCAG 2.0 AA). See the [spec](Covered-AI-Accessibility.md) and the [prototype](prototype/accessibility-widget.html). |
 
 > ⚖️ Covered AI is informational only and does not provide legal advice. Verdicts and claim letters are drafts, and dealing with stores and repair centers stays the user's responsibility.
 
@@ -68,6 +69,8 @@ Home ── 🔔 ──▶ Reminders ── View details ──▶ Item details
 |---|---|
 | [`Covered-AI-PRD.md`](Covered-AI-PRD.md) | The full PRD |
 | [`Covered-AI-Stitch-Screens.md`](Covered-AI-Stitch-Screens.md) | Detailed screen spec and status in Stitch |
+| [`Covered-AI-Accessibility.md`](Covered-AI-Accessibility.md) | Accessibility feature spec (button, menu, IS 5568 requirements, accessibility statement) |
+| [`prototype/`](prototype/) | Clickable HTML prototype of the accessibility button and menu |
 | [`stitch-screens/`](stitch-screens/) | Screenshots of all screens |
 | [`CLAUDE.md`](CLAUDE.md) | Guidance for Claude Code working in the repo |
 
