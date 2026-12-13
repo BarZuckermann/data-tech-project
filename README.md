@@ -69,6 +69,8 @@ The app lives in [`app/`](app/) and is built with [Expo](https://expo.dev) (Reac
 ```bash
 cd app
 npm install
+neon login               # once per computer (Neon CLI: npm i -g neon@latest)
+neon env pull            # writes .env.local with the Neon endpoints (never commit it)
 npx expo start --web     # run in the browser
 npx expo start           # or scan the QR code with Expo Go on your phone
 npx tsc --noEmit         # typecheck
@@ -76,7 +78,10 @@ npx tsc --noEmit         # typecheck
 
 Prototype notes:
 
-- **Local only.** Data is stored on the device (AsyncStorage); there is no backend and no API keys.
+- **Sign-in required.** After the terms screen, every user signs in or creates an account (email and password) with Neon Auth (Managed Better Auth). The sign-out button is at the top of the home screen.
+- **Data in Neon Postgres.** Items are stored in the `warranty_items` table of the Neon project `covered` (`rapid-butterfly-43653498`). The app talks to it through the Neon Data API with the user's sign-in token, and Row Level Security keeps every user to their own items. A new account starts with the sample items. The schema is in `app/db/migrations/`.
+- **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands Hebrew and answers, and drafts the claim letter, in Hebrew. Texts live in `app/src/i18n/strings.ts`.
+- **No secrets in the app.** The app only reads the public Neon Auth and Data API URLs (`app/app.config.ts`). The database password stays in `.env.local`, which is git-ignored.
 - **Mock AI.** The assistant is a keyword-based stand-in (`app/src/lib/mockAI.ts`). Swap `evaluateClaim` for a real service later.
 - **No OCR yet.** After a scan or upload, the details are typed in by hand ("Fill with sample data" is available for demos).
 - **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `app/src/lib/warranty.ts` to use the real date.
@@ -86,10 +91,15 @@ Prototype notes:
 
 | Path | Contents |
 |---|---|
-| `app/app/` | Screens (Expo Router): `index` legal gate, `home`, `add` (ingestion sheet), `verify`, `item/[id]`, `reminders`, `assistant/[id]` |
+| `app/app/` | Screens (Expo Router): `index` legal gate, `sign-in`, `home`, `add` (ingestion sheet), `verify`, `item/[id]`, `reminders`, `assistant/[id]` |
 | `app/src/theme.ts` | Design tokens (colors, fonts, radius) from the Stitch design system |
 | `app/src/lib/` | `warranty.ts` (dates and status), `mockAI.ts` (verdict and claim letter), `notifications.ts` (reminders) |
-| `app/src/store/items.tsx` | Item state with local persistence |
+| `app/src/store/auth.tsx` | Sign-in state (Neon Auth): sign up, sign in, sign out, session |
+| `app/src/store/items.tsx` | Item state, read and written through the Neon Data API |
+| `app/src/i18n/` | Translations (English and Hebrew) and the language switch |
+| `app/src/lib/neon.ts` | The Neon client (auth + Data API) |
+| `app/db/migrations/` | SQL schema: `warranty_items` table and its Row Level Security policy |
+| `app/neon.ts` | Neon project services: auth, Data API, storage bucket, realtime |
 | `app/src/data/seed.ts` | Sample items, consistent with the Stitch screens |
 | `app/src/components/ui.tsx` | Shared UI: badge, item card, buttons, disclaimer |
 

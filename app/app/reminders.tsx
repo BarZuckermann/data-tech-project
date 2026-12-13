@@ -7,6 +7,7 @@ import { useItems } from '../src/store/items';
 import { Button, StatusBadge } from '../src/components/ui';
 import { daysLeft, expiringSoon, formatDate, WarrantyItem } from '../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../src/theme';
+import { t } from '../src/i18n';
 
 // Screen 5: Expiration Reminders Drawer
 export default function Reminders() {
@@ -32,15 +33,15 @@ export default function Reminders() {
         {list.map((item) => (
           <View key={item.id} style={s.card}>
             <View style={s.cardTop}>
-              <View style={{ flex: 1, paddingRight: 10 }}>
+              <View style={{ flex: 1, paddingInlineEnd: 10 }}>
                 <Text style={s.itemName} numberOfLines={1}>{item.name}</Text>
-                <Text style={s.itemSub}>Ends {formatDate(item.endDate)}</Text>
+                <Text style={s.itemSub}>{t('rem.ends', { date: formatDate(item.endDate) })}</Text>
               </View>
               <StatusBadge item={item} />
             </View>
             <View style={s.btnRow}>
-              <Button label="View details" variant="secondary" style={s.btn} onPress={() => openItem(item.id)} />
-              <Button label="Check coverage" icon="sparkles-outline" style={s.btn} onPress={() => openAI(item.id)} />
+              <Button label={t('rem.view')} variant="secondary" style={s.btn} onPress={() => openItem(item.id)} />
+              <Button label={t('rem.check')} icon="sparkles-outline" style={s.btn} onPress={() => openAI(item.id)} />
             </View>
           </View>
         ))}
@@ -51,24 +52,24 @@ export default function Reminders() {
     <SafeAreaView style={s.root}>
       <View style={s.header}>
         <View>
-          <Text style={s.title}>Expiring soon</Text>
-          <Text style={s.sub}>Warranties ending in the next 30 days</Text>
+          <Text style={s.title}>{t('rem.title')}</Text>
+          <Text style={s.sub}>{t('rem.sub')}</Text>
         </View>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8}>
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={s.scroll}>
         {expiring.length === 0 ? (
-          <Text style={s.empty}>Nothing is expiring in the next 30 days.</Text>
+          <Text style={s.empty}>{t('rem.empty')}</Text>
         ) : (
           <>
-            <Group title="Within 7 days" list={within7} />
-            <Group title="Within 30 days" list={within30} />
+            <Group title={t('rem.within7')} list={within7} />
+            <Group title={t('rem.within30')} list={within30} />
           </>
         )}
-        <Text style={s.footer}>We'll remind you 30 and 7 days before each warranty ends.</Text>
+        <Text style={s.footer}>{t('rem.footer')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

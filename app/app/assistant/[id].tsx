@@ -1,14 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, TextStyle, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../../src/store/items';
 import { Button, Disclaimer } from '../../src/components/ui';
-import { ClaimResult, DISCLAIMER, evaluateClaim } from '../../src/lib/mockAI';
+import { ClaimResult, disclaimer, evaluateClaim, hasHebrew } from '../../src/lib/mockAI';
 import { daysLeft, formatDate } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
+import { backIcon, t } from '../../src/i18n';
+
+/** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
+const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' });
 
 type Message =
   | { id: number; role: 'user'; text: string }
@@ -25,7 +29,7 @@ export default function Assistant() {
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { id: 0, role: 'ai', text: 'Hi! Tell me what is wrong with this item and I will check whether it is likely covered.' },
+    { id: 0, role: 'ai', text: t('ai.greeting') },
   ]);
 
   useEffect(() => {
@@ -35,8 +39,8 @@ export default function Assistant() {
   if (!item) {
     return (
       <SafeAreaView style={s.root}>
-        <Text style={s.missing}>This item no longer exists.</Text>
-        <Button label="Back to vault" onPress={() => router.replace('/home')} style={{ margin: 24 }} />
+        <Text style={s.missing}>{t('common.itemMissing')}</Text>
+        <Button label={t('common.backToVault')} onPress={() => router.replace('/home')} style={{ margin: 24 }} />
       </SafeAreaView>
     );
   }
@@ -58,18 +62,22 @@ export default function Assistant() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+          <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
-        <Text style={s.headerTitle}>Warranty Assistant</Text>
+        <Text style={s.headerTitle}>{t('ai.title')}</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <View style={s.context}>
         <Ionicons name="pricetag-outline" size={16} color={colors.primary} />
         <Text style={s.contextText} numberOfLines={2}>
-          {item.name} · purchased {formatDate(item.purchaseDate)} · {item.warrantyMonths}-month warranty ·{' '}
-          {left < 0 ? 'expired' : `${left} days left`}
+          {t('ai.context', {
+            name: item.name,
+            date: formatDate(item.purchaseDate),
+            months: item.warrantyMonths,
+            left: left < 0 ? t('ai.expired') : left === 1 ? t('status.dayLeft') : t('status.daysLeft', { count: left }),
+          })}
         </Text>
       </View>
 
@@ -78,7 +86,7 @@ export default function Assistant() {
           {messages.map((m) =>
             m.role === 'user' ? (
               <View key={m.id} style={s.userBubble}>
-                <Text style={s.userText}>{m.text}</Text>
+                <Text style={[s.userText, dir(hasHebrew(m.text))]}>{m.text}</Text>
               </View>
             ) : (
               <View key={m.id} style={{ marginBottom: 12 }}>
@@ -91,31 +99,31 @@ export default function Assistant() {
               </View>
             ),
           )}
-          {thinking ? <Text style={s.thinking}>Checking your warranty…</Text> : null}
+          {thinking ? <Text style={s.thinking}>{t('ai.thinking')}</Text> : null}
         </ScrollView>
 
         <View style={s.inputBar}>
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Describe the problem…"
+            placeholder={t('ai.placeholder')}
             placeholderTextColor="#A5ACA8"
             style={s.input}
             multiline
-            accessibilityLabel="Describe the problem"
+            accessibilityLabel={t('ai.placeholder')}
             onSubmitEditing={send}
           />
           <Pressable
             onPress={send}
             disabled={!input.trim() || thinking}
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={t('ai.send')}
             style={[s.send, (!input.trim() || thinking) && { opacity: 0.4 }]}
           >
             <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
           </Pressable>
         </View>
-        <Disclaimer text={DISCLAIMER} style={{ paddingBottom: 8 }} />
+        <Disclaimer text={disclaimer()} style={{ paddingBottom: 8 }} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -139,29 +147,29 @@ function ResultCards({ result }: { result: ClaimResult }) {
         <View style={[s.pill, { backgroundColor: tone.bg }]}>
           <Text style={[s.pillText, { color: tone.fg }]}>{result.title}</Text>
         </View>
-        <Text style={s.cardBody}>{result.explanation}</Text>
+        <Text style={[s.cardBody, dir(result.lang === 'he')]}>{result.explanation}</Text>
       </View>
 
       {result.letter ? (
         <View style={s.card}>
-          <Text style={s.cardTitle}>Draft claim letter</Text>
+          <Text style={s.cardTitle}>{result.lang === 'he' ? 'טיוטת מכתב תביעה' : 'Draft claim letter'}</Text>
           {editing ? (
-            <TextInput value={letter} onChangeText={setLetter} multiline style={s.letterInput} accessibilityLabel="Claim letter text" />
+            <TextInput value={letter} onChangeText={setLetter} multiline style={[s.letterInput, dir(result.lang === 'he')]} accessibilityLabel={t('ai.letterLabel')} />
           ) : (
-            <Text style={s.letter}>{letter}</Text>
+            <Text style={[s.letter, dir(result.lang === 'he')]}>{letter}</Text>
           )}
           <View style={s.letterActions}>
             <Button
-              label={copied ? 'Copied!' : 'Copy to clipboard'}
+              label={copied ? t('ai.copied') : t('ai.copy')}
               icon={copied ? 'checkmark' : 'copy-outline'}
               onPress={copy}
               style={{ flex: 1 }}
             />
             <Pressable onPress={() => setEditing((e) => !e)} accessibilityRole="button" style={s.editLink}>
-              <Text style={s.editLinkText}>{editing ? 'Done' : 'Edit draft'}</Text>
+              <Text style={s.editLinkText}>{editing ? t('ai.done') : t('ai.editDraft')}</Text>
             </Pressable>
           </View>
-          <Disclaimer text={DISCLAIMER} style={{ marginTop: 10 }} />
+          <Disclaimer text={disclaimer(result.lang)} style={{ marginTop: 10 }} />
         </View>
       ) : null}
     </>
@@ -183,7 +191,7 @@ const s = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  contextText: { flex: 1, fontFamily: fonts.medium, fontSize: 12.5, color: colors.primary, marginLeft: 8 },
+  contextText: { flex: 1, fontFamily: fonts.medium, fontSize: 12.5, color: colors.primary, marginInlineStart: 8 },
   chat: { padding: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
   userBubble: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderRadius: 16, borderBottomRightRadius: 4, padding: 12, maxWidth: '85%', marginBottom: 12 },
   userText: { fontFamily: fonts.body, fontSize: 15, color: '#FFFFFF', lineHeight: 21 },
@@ -214,5 +222,5 @@ const s = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginInlineStart: 8 },
 });

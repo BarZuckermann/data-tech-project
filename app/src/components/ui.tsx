@@ -3,6 +3,7 @@ import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } fr
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius, shadow } from '../theme';
 import { formatDate, statusLabel, statusOf, WarrantyItem } from '../lib/warranty';
+import { t, useLang } from '../i18n';
 
 export function StatusBadge({ item }: { item: WarrantyItem }) {
   const c = colors.badge[statusOf(item)];
@@ -21,11 +22,11 @@ export function ItemCard({ item, onPress }: { item: WarrantyItem; onPress: () =>
       accessibilityLabel={`${item.name}, ${statusLabel(item)}`}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
     >
-      <View style={{ flex: 1, paddingRight: 12 }}>
+      <View style={{ flex: 1, paddingInlineEnd: 12 }}>
         <Text style={s.cardTitle} numberOfLines={1}>
           {item.name}
         </Text>
-        <Text style={s.cardSub}>Purchased {formatDate(item.purchaseDate)}</Text>
+        <Text style={s.cardSub}>{t('card.purchased', { date: formatDate(item.purchaseDate) })}</Text>
       </View>
       <StatusBadge item={item} />
     </Pressable>
@@ -59,8 +60,25 @@ export function Button({ label, onPress, variant = 'primary', disabled, icon, st
         style,
       ]}
     >
-      {icon ? <Ionicons name={icon} size={18} color={fg} style={{ marginRight: 8 }} /> : null}
+      {icon ? <Ionicons name={icon} size={18} color={fg} style={{ marginInlineEnd: 8 }} /> : null}
       <Text style={[s.buttonText, { color: fg }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Pill button that switches between English and Hebrew. */
+export function LanguageToggle({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { toggle } = useLang();
+  return (
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="button"
+      accessibilityLabel={t('lang.switchLabel')}
+      hitSlop={6}
+      style={({ pressed }) => [s.langPill, pressed && { opacity: 0.7 }, style]}
+    >
+      <Ionicons name="globe-outline" size={16} color={colors.primary} />
+      <Text style={s.langText}>{t('lang.switchTo')}</Text>
     </Pressable>
   );
 }
@@ -113,6 +131,18 @@ const s = StyleSheet.create({
   },
   buttonText: { fontFamily: fonts.semi, fontSize: 15 },
   disclaimer: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center' },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  langText: { fontFamily: fonts.semi, fontSize: 13, color: colors.primary },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   dot: {
     position: 'absolute',
