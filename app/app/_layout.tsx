@@ -6,12 +6,16 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { Manrope_700Bold } from '@expo-google-fonts/manrope';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { Heebo_400Regular, Heebo_500Medium, Heebo_600SemiBold, Heebo_700Bold } from '@expo-google-fonts/heebo';
+import { AuthProvider, useAuth } from '../src/store/auth';
+import { LanguageProvider } from '../src/i18n';
 import { ItemsProvider, useItems } from '../src/store/items';
 import { colors } from '../src/theme';
 
 function Routes() {
+  const { checking, user } = useAuth();
   const { loaded } = useItems();
-  if (!loaded) {
+  if (checking || !loaded) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.canvas, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} />
@@ -20,21 +24,46 @@ function Routes() {
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
-      <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
-      <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="index" />
+      {/* Signed-out users only reach the terms gate and the sign-in screen. */}
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="sign-in" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen name="home" />
+        <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+        <Stack.Screen name="verify" />
+        <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="item/[id]" />
+        <Stack.Screen name="assistant/[id]" />
+      </Stack.Protected>
     </Stack>
   );
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Manrope_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  const [fontsLoaded] = useFonts({
+    Manrope_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    // Hebrew text (see src/theme.ts).
+    Heebo_400Regular,
+    Heebo_500Medium,
+    Heebo_600SemiBold,
+    Heebo_700Bold,
+  });
   if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>
-      <ItemsProvider>
-        <StatusBar style="dark" />
-        <Routes />
-      </ItemsProvider>
+      <AuthProvider>
+        <ItemsProvider>
+          <StatusBar style="dark" />
+          <LanguageProvider>
+            <Routes />
+          </LanguageProvider>
+        </ItemsProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

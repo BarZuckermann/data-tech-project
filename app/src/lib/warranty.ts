@@ -1,3 +1,5 @@
+import { getLang, Lang, t } from '../i18n';
+
 export type WarrantyItem = {
   id: string;
   name: string;
@@ -83,13 +85,13 @@ export function statusLabel(item: WarrantyItem): string {
   const left = daysLeft(item);
   switch (status) {
     case 'archived':
-      return 'Archived';
+      return t('status.archived');
     case 'expired':
-      return 'Expired';
+      return t('status.expired');
     case 'active':
-      return 'Active';
+      return t('status.active');
     default:
-      return left === 1 ? '1 day left' : `${left} days left`;
+      return left === 1 ? t('status.dayLeft') : t('status.daysLeft', { count: left });
   }
 }
 
@@ -104,10 +106,12 @@ export function elapsedFraction(item: WarrantyItem): number {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string, lang: Lang = getLang()): string {
   const d = parseISO(iso);
   if (!d) return iso;
+  if (lang === 'he') return `${d.getDate()} ב${MONTHS_HE[d.getMonth()]} ${d.getFullYear()}`;
   return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 }
 

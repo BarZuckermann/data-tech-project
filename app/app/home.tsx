@@ -3,14 +3,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
-import { ItemCard, IconButton } from '../src/components/ui';
+import { ItemCard, IconButton, LanguageToggle } from '../src/components/ui';
+import { t } from '../src/i18n';
 import { expiringSoon } from '../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 // Screen 1: Home Dashboard
 export default function Home() {
-  const { items, accepted } = useItems();
+  const { items, accepted, error, reload } = useItems();
+  const { user, signOut } = useAuth();
   const router = useRouter();
 
   if (!accepted) return <Redirect href="/" />;
@@ -28,36 +31,49 @@ export default function Home() {
           </View>
           <Text style={s.brandText}>Covered AI</Text>
         </View>
-        <View style={{ flexDirection: 'row' }}>
-          <IconButton name="notifications-outline" label="Reminders" dot={expiring.length > 0} onPress={() => router.push('/reminders')} />
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <LanguageToggle style={{ marginHorizontal: 4 }} />
+          <IconButton name="notifications-outline" label={t('home.reminders')} dot={expiring.length > 0} onPress={() => router.push('/reminders')} />
           <IconButton
             name="chatbubble-ellipses-outline"
-            label="Ask the AI assistant"
+            label={t('home.askAI')}
             onPress={() => {
               const target = expiring[0] ?? active[0];
               if (target) router.push({ pathname: '/assistant/[id]', params: { id: target.id } });
             }}
           />
+          <IconButton name="log-out-outline" label={t('home.signOut')} onPress={() => void signOut()} />
         </View>
       </View>
 
       <ScrollView contentContainerStyle={s.scroll}>
+        {user ? <Text style={s.hello}>{t('home.hello', { name: user.name || user.email })}</Text> : null}
+
+        {error ? (
+          <Pressable onPress={() => void reload()} accessibilityRole="button" style={s.errorBanner}>
+            <Ionicons name="cloud-offline-outline" size={20} color={colors.badge.expired.fg} />
+            <Text style={s.errorText}>{error}</Text>
+            <Text style={s.errorLink}>{t('home.retry')}</Text>
+          </Pressable>
+        ) : null}
+
         {expiring.length > 0 ? (
           <Pressable onPress={() => router.push('/reminders')} accessibilityRole="button" style={s.banner}>
             <Ionicons name="time-outline" size={20} color={colors.badge.soon.fg} />
             <Text style={s.bannerText}>
-              {expiring.length} {expiring.length === 1 ? 'item expires' : 'items expire'} within 30 days
+              {expiring.length === 1 ? t('home.expiringOne') : t('home.expiringMany', { count: expiring.length })}
             </Text>
-            <Text style={s.bannerLink}>Review →</Text>
+            <Text style={s.bannerLink}>{t('home.review')}</Text>
           </Pressable>
         ) : null}
 
         <Text style={s.heading}>
-          My Vault <Text style={s.count}>· {active.length} {active.length === 1 ? 'item' : 'items'}</Text>
+          {t('home.vault')}{' '}
+          <Text style={s.count}>· {active.length === 1 ? t('home.itemOne') : t('home.itemMany', { count: active.length })}</Text>
         </Text>
 
         {active.length === 0 ? (
-          <Text style={s.empty}>Your vault is empty. Tap + to add your first receipt.</Text>
+          <Text style={s.empty}>{t('home.empty')}</Text>
         ) : (
           active.map((item) => (
             <ItemCard key={item.id} item={item} onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })} />
@@ -67,7 +83,7 @@ export default function Home() {
         {archived.length > 0 ? (
           <>
             <Text style={[s.heading, { marginTop: 20 }]}>
-              Archived <Text style={s.count}>· {archived.length}</Text>
+              {t('home.archived')} <Text style={s.count}>· {archived.length}</Text>
             </Text>
             {archived.map((item) => (
               <ItemCard key={item.id} item={item} onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })} />
@@ -76,7 +92,7 @@ export default function Home() {
         ) : null}
       </ScrollView>
 
-      <Pressable onPress={() => router.push('/add')} accessibilityRole="button" accessibilityLabel="Add an item" style={s.fab}>
+      <Pressable onPress={() => router.push('/add')} accessibilityRole="button" accessibilityLabel={t('home.add')} style={s.fab}>
         <Ionicons name="add" size={32} color="#FFFFFF" />
       </Pressable>
     </SafeAreaView>
@@ -103,7 +119,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginInlineEnd: 10,
   },
   brandText: { fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' },
@@ -115,8 +131,19 @@ const s = StyleSheet.create({
     padding: 14,
     marginBottom: 20,
   },
-  bannerText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.badge.soon.fg, marginLeft: 10 },
+  bannerText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.badge.soon.fg, marginInlineStart: 10 },
   bannerLink: { fontFamily: fonts.semi, fontSize: 14, color: colors.badge.soon.fg },
+  hello: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted, marginBottom: 12 },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.badge.expired.bg,
+    borderRadius: radius.card,
+    padding: 14,
+    marginBottom: 20,
+  },
+  errorText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.badge.expired.fg, marginHorizontal: 10 },
+  errorLink: { fontFamily: fonts.semi, fontSize: 14, color: colors.badge.expired.fg },
   heading: { fontFamily: fonts.headline, fontSize: 20, color: colors.text, marginBottom: 14 },
   count: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   empty: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 40 },

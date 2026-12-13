@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { parseISO, WarrantyItem } from './warranty';
+import { t } from '../i18n';
 
 const REMINDER_DAYS = [30, 7];
 
@@ -30,8 +31,8 @@ export async function scheduleReminders(item: WarrantyItem): Promise<void> {
       await Notifications.scheduleNotificationAsync({
         identifier: `${item.id}-${days}`,
         content: {
-          title: `${item.name}: warranty ends in ${days} days`,
-          body: 'Tap to review your coverage before it expires.',
+          title: t('notif.title', { name: item.name, days }),
+          body: t('notif.body'),
           data: { itemId: item.id },
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },

@@ -3,42 +3,44 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
-import { Button } from '../src/components/ui';
+import { Button, LanguageToggle } from '../src/components/ui';
+import { t } from '../src/i18n';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 const POINTS = [
-  { title: 'Informational tool only.', body: 'Covered AI does not give legal advice.' },
-  { title: 'Scans may contain errors.', body: 'Double-check extracted dates and details.' },
-  {
-    title: 'You stay in charge.',
-    body: 'Claim letters and verdicts are drafts. Dealing with merchants and repair centers is your responsibility.',
-  },
-];
+  { title: 'legal.p1.title', body: 'legal.p1.body' },
+  { title: 'legal.p2.title', body: 'legal.p2.body' },
+  { title: 'legal.p3.title', body: 'legal.p3.body' },
+] as const;
 
 // Screen 0: Legal Terms & Onboarding Gate
 export default function LegalGate() {
   const { accepted, acceptTerms } = useItems();
+  const { user } = useAuth();
   const router = useRouter();
   const [checked, setChecked] = useState(false);
 
-  if (accepted) return <Redirect href="/home" />;
+  // After the terms, every user must sign in before reaching the vault.
+  if (accepted) return <Redirect href={user ? '/home' : '/sign-in'} />;
 
   return (
     <SafeAreaView style={s.root}>
+      <LanguageToggle style={s.lang} />
       <ScrollView contentContainerStyle={s.scroll}>
         <View style={s.logo}>
           <Ionicons name="shield-checkmark" size={36} color="#FFFFFF" />
         </View>
-        <Text style={s.title}>Before you start</Text>
+        <Text style={s.title}>{t('legal.title')}</Text>
 
         <View style={s.card}>
           {POINTS.map((p, i) => (
             <View key={p.title} style={[s.point, i > 0 && { marginTop: 18 }]}>
               <Text style={s.num}>{i + 1}</Text>
               <Text style={s.pointText}>
-                <Text style={s.pointTitle}>{p.title} </Text>
-                {p.body}
+                <Text style={s.pointTitle}>{t(p.title)} </Text>
+                {t(p.body)}
               </Text>
             </View>
           ))}
@@ -53,15 +55,15 @@ export default function LegalGate() {
           <View style={[s.box, checked && s.boxOn]}>
             {checked ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
           </View>
-          <Text style={s.checkText}>I understand and agree to the Terms of Use</Text>
+          <Text style={s.checkText}>{t('legal.agree')}</Text>
         </Pressable>
 
         <Button
-          label="Get Started"
+          label={t('legal.start')}
           disabled={!checked}
           onPress={async () => {
             await acceptTerms();
-            router.replace('/home');
+            router.replace(user ? '/home' : '/sign-in');
           }}
         />
       </ScrollView>
@@ -71,6 +73,7 @@ export default function LegalGate() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
+  lang: { alignSelf: 'flex-end', marginTop: 8, marginHorizontal: 16 },
   scroll: { padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center', flexGrow: 1, justifyContent: 'center' },
   logo: {
     width: 64,
@@ -94,7 +97,7 @@ const s = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 24,
-    marginRight: 12,
+    marginInlineEnd: 12,
     overflow: 'hidden',
   },
   pointText: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.text },
@@ -108,7 +111,7 @@ const s = StyleSheet.create({
     borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginInlineEnd: 12,
   },
   boxOn: { backgroundColor: colors.primary },
   checkText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.text },

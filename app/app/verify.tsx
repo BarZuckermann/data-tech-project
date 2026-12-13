@@ -7,6 +7,7 @@ import { useItems } from '../src/store/items';
 import { Button } from '../src/components/ui';
 import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
+import { backIcon, t } from '../src/i18n';
 
 // Screen 3: Scan Preview & Data Verification. Also used to edit an existing item (?id=...).
 export default function Verify() {
@@ -61,18 +62,22 @@ export default function Verify() {
       await updateItem(existing.id, data);
       router.back();
     } else {
-      await addItem(data);
-      router.dismissTo('/home');
+      try {
+        await addItem(data);
+        router.dismissTo('/home');
+      } catch {
+        // The store keeps the error and the home screen shows it; stay here so nothing is lost.
+      }
     }
   };
 
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+          <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
-        <Text style={s.headerTitle}>{existing ? 'Edit item' : hasReceipt ? 'Check the details' : 'Add manually'}</Text>
+        <Text style={s.headerTitle}>{existing ? t('verify.edit') : hasReceipt ? t('verify.check') : t('verify.manual')}</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -88,12 +93,12 @@ export default function Verify() {
                   showsHorizontalScrollIndicator={false}
                   showsVerticalScrollIndicator={false}
                 >
-                  <Image source={{ uri: receiptUri }} style={s.image} resizeMode="contain" accessibilityLabel="Receipt preview" />
+                  <Image source={{ uri: receiptUri }} style={s.image} resizeMode="contain" accessibilityLabel={t('verify.preview')} />
                 </ScrollView>
               ) : (
                 <View style={s.pdf}>
                   <Ionicons name="document-text-outline" size={48} color={colors.primary} />
-                  <Text style={s.pdfText}>PDF attached</Text>
+                  <Text style={s.pdfText}>{t('verify.pdf')}</Text>
                 </View>
               )}
             </View>
@@ -102,41 +107,41 @@ export default function Verify() {
           {!existing && hasReceipt ? (
             <View style={s.chip}>
               <Ionicons name="information-circle-outline" size={16} color={colors.badge.soon.fg} />
-              <Text style={s.chipText}>Automatic scanning is not connected yet. Please enter the details from your receipt.</Text>
+              <Text style={s.chipText}>{t('verify.noScan')}</Text>
             </View>
           ) : null}
 
-          <Field label="Product name *" value={name} onChangeText={setName} placeholder="e.g. Dyson V15 Detect Vacuum" />
-          <Field label="Brand / Manufacturer *" value={brand} onChangeText={setBrand} placeholder="e.g. Dyson" />
+          <Field label={t('verify.name')} value={name} onChangeText={setName} placeholder={t('verify.namePh')} />
+          <Field label={t('verify.brand')} value={brand} onChangeText={setBrand} placeholder={t('verify.brandPh')} />
           <Field
-            label="Purchase date * (YYYY-MM-DD)"
+            label={t('verify.date')}
             value={date}
             onChangeText={setDate}
             placeholder="2024-12-02"
-            error={date.length > 0 && !parsedDate ? 'Use the format YYYY-MM-DD, e.g. 2024-12-02' : undefined}
+            error={date.length > 0 && !parsedDate ? t('verify.dateErr') : undefined}
             keyboardType="numbers-and-punctuation"
           />
           <Field
-            label="Warranty duration (months) *"
+            label={t('verify.months')}
             value={months}
             onChangeText={setMonths}
             placeholder="24"
             keyboardType="number-pad"
-            error={months.length > 0 && !monthsOk ? 'Enter a whole number of months (1-240)' : undefined}
+            error={months.length > 0 && !monthsOk ? t('verify.monthsErr') : undefined}
           />
-          <Field label="Model" value={model} onChangeText={setModel} placeholder="Optional" />
-          <Field label="Serial number" value={serial} onChangeText={setSerial} placeholder="Optional" />
-          <Field label="Store" value={store} onChangeText={setStore} placeholder="Optional" />
+          <Field label={t('verify.model')} value={model} onChangeText={setModel} placeholder={t('common.optional')} />
+          <Field label={t('verify.serial')} value={serial} onChangeText={setSerial} placeholder={t('common.optional')} />
+          <Field label={t('verify.store')} value={store} onChangeText={setStore} placeholder={t('common.optional')} />
 
-          <Button label={existing ? 'Save changes' : 'Save to Vault'} onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
+          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
           {!existing ? (
             <Pressable onPress={fillSample} accessibilityRole="button" style={s.link}>
-              <Text style={s.linkText}>Fill with sample data (demo)</Text>
+              <Text style={s.linkText}>{t('verify.sample')}</Text>
             </Pressable>
           ) : null}
           {!existing && hasReceipt ? (
             <Pressable onPress={() => router.replace('/add')} accessibilityRole="button" style={s.link}>
-              <Text style={s.linkText}>Retake photo</Text>
+              <Text style={s.linkText}>{t('verify.retake')}</Text>
             </Pressable>
           ) : null}
         </ScrollView>
@@ -187,7 +192,7 @@ const s = StyleSheet.create({
     padding: 10,
     marginBottom: 18,
   },
-  chipText: { flex: 1, fontFamily: fonts.medium, fontSize: 12.5, color: colors.badge.soon.fg, marginLeft: 8 },
+  chipText: { flex: 1, fontFamily: fonts.medium, fontSize: 12.5, color: colors.badge.soon.fg, marginInlineStart: 8 },
   label: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, marginBottom: 6 },
   input: {
     backgroundColor: colors.card,
