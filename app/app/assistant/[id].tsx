@@ -1,0 +1,218 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Clipboard from 'expo-clipboard';
+import { Ionicons } from '@expo/vector-icons';
+import { useItems } from '../../src/store/items';
+import { Button, Disclaimer } from '../../src/components/ui';
+import { ClaimResult, DISCLAIMER, evaluateClaim } from '../../src/lib/mockAI';
+import { daysLeft, formatDate } from '../../src/lib/warranty';
+import { colors, fonts, radius, shadow } from '../../src/theme';
+
+type Message =
+  | { id: number; role: 'user'; text: string }
+  | { id: number; role: 'ai'; text?: string; result?: ClaimResult };
+
+// Screen 6: Warranty AI Assistant & Claim Drafter
+export default function Assistant() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { getItem } = useItems();
+  const router = useRouter();
+  const item = getItem(id);
+  const scroller = useRef<ScrollViewInstance>(null);
+
+  const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([
+    { id: 0, role: 'ai', text: 'Hi! Tell me what is wrong with this item and I will check whether it is likely covered.' },
+  ]);
+
+  useEffect(() => {
+    scroller.current?.scrollToEnd({ animated: true });
+  }, [messages, thinking]);
+
+  if (!item) {
+    return (
+      <SafeAreaView style={s.root}>
+        <Text style={s.missing}>This item no longer exists.</Text>
+        <Button label="Back to vault" onPress={() => router.replace('/home')} style={{ margin: 24 }} />
+      </SafeAreaView>
+    );
+  }
+
+  const left = daysLeft(item);
+  const send = () => {
+    const text = input.trim();
+    if (!text || thinking) return;
+    setInput('');
+    setMessages((m) => [...m, { id: m.length, role: 'user', text }]);
+    setThinking(true);
+    setTimeout(() => {
+      const result = evaluateClaim(item, text);
+      setMessages((m) => [...m, { id: m.length, role: 'ai', result }]);
+      setThinking(false);
+    }, 700);
+  };
+
+  return (
+    <SafeAreaView style={s.root}>
+      <View style={s.header}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}>
+          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        </Pressable>
+        <Text style={s.headerTitle}>Warranty Assistant</Text>
+        <View style={{ width: 24 }} />
+      </View>
+
+      <View style={s.context}>
+        <Ionicons name="pricetag-outline" size={16} color={colors.primary} />
+        <Text style={s.contextText} numberOfLines={2}>
+          {item.name} · purchased {formatDate(item.purchaseDate)} · {item.warrantyMonths}-month warranty ·{' '}
+          {left < 0 ? 'expired' : `${left} days left`}
+        </Text>
+      </View>
+
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView ref={scroller} contentContainerStyle={s.chat} keyboardShouldPersistTaps="handled">
+          {messages.map((m) =>
+            m.role === 'user' ? (
+              <View key={m.id} style={s.userBubble}>
+                <Text style={s.userText}>{m.text}</Text>
+              </View>
+            ) : (
+              <View key={m.id} style={{ marginBottom: 12 }}>
+                {m.text ? (
+                  <View style={s.aiBubble}>
+                    <Text style={s.aiText}>{m.text}</Text>
+                  </View>
+                ) : null}
+                {m.result ? <ResultCards result={m.result} /> : null}
+              </View>
+            ),
+          )}
+          {thinking ? <Text style={s.thinking}>Checking your warranty…</Text> : null}
+        </ScrollView>
+
+        <View style={s.inputBar}>
+          <TextInput
+            value={input}
+            onChangeText={setInput}
+            placeholder="Describe the problem…"
+            placeholderTextColor="#A5ACA8"
+            style={s.input}
+            multiline
+            accessibilityLabel="Describe the problem"
+            onSubmitEditing={send}
+          />
+          <Pressable
+            onPress={send}
+            disabled={!input.trim() || thinking}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            style={[s.send, (!input.trim() || thinking) && { opacity: 0.4 }]}
+          >
+            <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
+          </Pressable>
+        </View>
+        <Disclaimer text={DISCLAIMER} style={{ paddingBottom: 8 }} />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function ResultCards({ result }: { result: ClaimResult }) {
+  const tone = result.verdict === 'covered' ? colors.badge.active : result.verdict === 'unclear' ? colors.badge.soon : colors.badge.expired;
+  const [letter, setLetter] = useState(result.letter ?? '');
+  const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    await Clipboard.setStringAsync(letter);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <>
+      <View style={s.card}>
+        <View style={[s.pill, { backgroundColor: tone.bg }]}>
+          <Text style={[s.pillText, { color: tone.fg }]}>{result.title}</Text>
+        </View>
+        <Text style={s.cardBody}>{result.explanation}</Text>
+      </View>
+
+      {result.letter ? (
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Draft claim letter</Text>
+          {editing ? (
+            <TextInput value={letter} onChangeText={setLetter} multiline style={s.letterInput} accessibilityLabel="Claim letter text" />
+          ) : (
+            <Text style={s.letter}>{letter}</Text>
+          )}
+          <View style={s.letterActions}>
+            <Button
+              label={copied ? 'Copied!' : 'Copy to clipboard'}
+              icon={copied ? 'checkmark' : 'copy-outline'}
+              onPress={copy}
+              style={{ flex: 1 }}
+            />
+            <Pressable onPress={() => setEditing((e) => !e)} accessibilityRole="button" style={s.editLink}>
+              <Text style={s.editLinkText}>{editing ? 'Done' : 'Edit draft'}</Text>
+            </Pressable>
+          </View>
+          <Disclaimer text={DISCLAIMER} style={{ marginTop: 10 }} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.canvas },
+  missing: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center', marginTop: 60 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
+  headerTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  context: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.badge.active.bg,
+    marginHorizontal: 20,
+    borderRadius: radius.card,
+    padding: 10,
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
+  contextText: { flex: 1, fontFamily: fonts.medium, fontSize: 12.5, color: colors.primary, marginLeft: 8 },
+  chat: { padding: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  userBubble: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderRadius: 16, borderBottomRightRadius: 4, padding: 12, maxWidth: '85%', marginBottom: 12 },
+  userText: { fontFamily: fonts.body, fontSize: 15, color: '#FFFFFF', lineHeight: 21 },
+  aiBubble: { alignSelf: 'flex-start', backgroundColor: colors.card, borderRadius: 16, borderBottomLeftRadius: 4, padding: 12, maxWidth: '85%', ...shadow },
+  aiText: { fontFamily: fonts.body, fontSize: 15, color: colors.text, lineHeight: 21 },
+  thinking: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, fontStyle: 'italic' },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 16, marginBottom: 12, ...shadow },
+  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 10 },
+  pillText: { fontFamily: fonts.semi, fontSize: 14 },
+  cardTitle: { fontFamily: fonts.headline, fontSize: 16, color: colors.text, marginBottom: 10 },
+  cardBody: { fontFamily: fonts.body, fontSize: 15, color: colors.text, lineHeight: 22 },
+  letter: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12 },
+  letterInput: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12, minHeight: 220, textAlignVertical: 'top' },
+  letterActions: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 14 },
+  editLink: { paddingHorizontal: 6, paddingVertical: 10 },
+  editLinkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
+  inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  input: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    maxHeight: 110,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    color: colors.text,
+  },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+});
