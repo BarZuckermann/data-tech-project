@@ -62,10 +62,42 @@ Home ── 🔔 ──▶ Reminders ── View details ──▶ Item details
 | Resolution | 80%+ clear AI verdicts, with a claim letter generated for each failure |
 | Expiration rescue | 100% of reminders delivered; 0% warranties lost by accident |
 
+## Running the app
+
+The app lives in [`app/`](app/) and is built with [Expo](https://expo.dev) (React Native + TypeScript + Expo Router). Requires Node.js 20+.
+
+```bash
+cd app
+npm install
+npx expo start --web     # run in the browser
+npx expo start           # or scan the QR code with Expo Go on your phone
+npx tsc --noEmit         # typecheck
+```
+
+Prototype notes:
+
+- **Local only.** Data is stored on the device (AsyncStorage); there is no backend and no API keys.
+- **Mock AI.** The assistant is a keyword-based stand-in (`app/src/lib/mockAI.ts`). Swap `evaluateClaim` for a real service later.
+- **No OCR yet.** After a scan or upload, the details are typed in by hand ("Fill with sample data" is available for demos).
+- **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `app/src/lib/warranty.ts` to use the real date.
+- Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
+
+### App structure (`app/`)
+
+| Path | Contents |
+|---|---|
+| `app/app/` | Screens (Expo Router): `index` legal gate, `home`, `add` (ingestion sheet), `verify`, `item/[id]`, `reminders`, `assistant/[id]` |
+| `app/src/theme.ts` | Design tokens (colors, fonts, radius) from the Stitch design system |
+| `app/src/lib/` | `warranty.ts` (dates and status), `mockAI.ts` (verdict and claim letter), `notifications.ts` (reminders) |
+| `app/src/store/items.tsx` | Item state with local persistence |
+| `app/src/data/seed.ts` | Sample items, consistent with the Stitch screens |
+| `app/src/components/ui.tsx` | Shared UI: badge, item card, buttons, disclaimer |
+
 ## Repository contents
 
 | File | Contents |
 |---|---|
+| [`app/`](app/) | The Expo mobile app (see above) |
 | [`Covered-AI-PRD.md`](Covered-AI-PRD.md) | The full PRD |
 | [`Covered-AI-Stitch-Screens.md`](Covered-AI-Stitch-Screens.md) | Detailed screen spec and status in Stitch |
 | [`stitch-screens/`](stitch-screens/) | Screenshots of all screens |
