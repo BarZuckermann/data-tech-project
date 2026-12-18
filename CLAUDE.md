@@ -16,6 +16,7 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 |---|---|
 | `Covered-AI-PRD.md` | The full PRD and the product's source of truth: problem, KPIs, MVP scope, business, and the screen spec (section 6) |
 | `Covered-AI-Stitch-Screens.md` | Detailed spec of the 7 screens in Stitch, sample data, user flow, and each screen's ID and status |
+| `ACCESSIBILITY.md` | Accessibility requirements under Israeli law (IS 5568 / WCAG 2.0 AA), per-screen checklist and draft accessibility statement |
 | `stitch-screens/` | PNG of each screen (0–6), named `<number>-<name>.png` |
 | `app/` | The Expo (React Native + TypeScript + Expo Router) mobile app. Screens in `app/app/`, logic and theme in `app/src/` |
 
@@ -41,6 +42,7 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 - Expiration reminders 30 days and 7 days before expiry.
 - AI assistant: a coverage verdict plus a claim letter with **copy to clipboard only**. Phase 1 has no email sending, mailbox integration or PDF export.
 - A mandatory legal disclaimer: the app is informational only, not legal advice, and claim letters and verdicts are drafts.
+- Accessibility under Israeli law (IS 5568, WCAG 2.0 AA) on every screen, plus an accessibility statement screen (Screen 7). Details in `ACCESSIBILITY.md`; new or changed screens must pass its checklist.
 
 ## Stitch
 
