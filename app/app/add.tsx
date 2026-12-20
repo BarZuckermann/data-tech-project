@@ -6,6 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius } from '../src/theme';
+import { forwardIcon, t } from '../src/i18n';
 
 // Screen 2: Ingestion Trigger Sheet
 export default function AddItemSheet() {
@@ -19,14 +20,14 @@ export default function AddItemSheet() {
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        setError('Camera permission is needed to capture a receipt. You can upload a file instead.');
+        setError(t('add.err.cameraPerm'));
         return;
       }
       const res = await ImagePicker.launchCameraAsync({ quality: 0.7 });
       if (res.canceled || !res.assets[0]) return;
       toVerify({ uri: res.assets[0].uri, mime: res.assets[0].mimeType ?? 'image/jpeg' });
     } catch {
-      setError('The camera is not available on this device. Try uploading a file instead.');
+      setError(t('add.err.camera'));
     }
   };
 
@@ -40,22 +41,22 @@ export default function AddItemSheet() {
       if (res.canceled || !res.assets[0]) return;
       toVerify({ uri: res.assets[0].uri, mime: res.assets[0].mimeType ?? 'application/octet-stream' });
     } catch {
-      setError('Could not open that file. Please try another PDF, JPG or PNG.');
+      setError(t('add.err.file'));
     }
   };
 
   const options: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; onPress: () => void }[] = [
-    { icon: 'camera-outline', title: 'Capture Receipt', sub: 'Snap a photo with the camera', onPress: capture },
-    { icon: 'cloud-upload-outline', title: 'Upload Document or Image', sub: 'PDF, JPG or PNG', onPress: upload },
-    { icon: 'create-outline', title: 'Manual Entry', sub: 'For items without a receipt', onPress: () => toVerify({}) },
+    { icon: 'camera-outline', title: t('add.capture'), sub: t('add.captureSub'), onPress: capture },
+    { icon: 'cloud-upload-outline', title: t('add.upload'), sub: t('add.uploadSub'), onPress: upload },
+    { icon: 'create-outline', title: t('add.manual'), sub: t('add.manualSub'), onPress: () => toVerify({}) },
   ];
 
   return (
     <View style={s.root}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={() => router.back()} accessibilityLabel="Close" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => router.back()} accessibilityLabel={t('common.close')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.handle} />
-        <Text style={s.title}>Add an item</Text>
+        <Text style={s.title}>{t('add.title')}</Text>
         {options.map((o) => (
           <Pressable key={o.title} onPress={o.onPress} accessibilityRole="button" style={({ pressed }) => [s.option, pressed && { opacity: 0.8 }]}>
             <View style={s.iconWrap}>
@@ -65,12 +66,12 @@ export default function AddItemSheet() {
               <Text style={s.optTitle}>{o.title}</Text>
               <Text style={s.optSub}>{o.sub}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <Ionicons name={forwardIcon()} size={18} color={colors.muted} />
           </Pressable>
         ))}
         {error ? <Text style={s.error}>{error}</Text> : null}
         <Pressable onPress={() => router.back()} accessibilityRole="button" style={s.cancel}>
-          <Text style={s.cancelText}>Cancel</Text>
+          <Text style={s.cancelText}>{t('common.cancel')}</Text>
         </Pressable>
       </SafeAreaView>
     </View>
@@ -107,7 +108,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.badge.active.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 14,
+    marginInlineEnd: 14,
   },
   optTitle: { fontFamily: fonts.semi, fontSize: 15, color: colors.text },
   optSub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
