@@ -1,10 +1,28 @@
-import { daysLeft, formatDate, WarrantyItem } from './warranty';
-import { getLang, Lang } from '../i18n';
+import { Hono } from 'hono';
+import { requireUser, type AuthEnv } from './auth.js';
+import { getItem, type Item } from './items.js';
 
-// PROTOTYPE ONLY: this is a keyword-based stand-in for the real warranty AI.
-// No network calls and no API keys. Replace `evaluateClaim` with a backend call later.
-// It understands English and Hebrew. It answers in Hebrew when the user writes Hebrew
-// (or the app is in Hebrew), and in English otherwise.
+// The warranty assistant. PROTOTYPE: a keyword-based stand-in for the real AI, now on the server
+// so the app holds no claim logic. Replace `evaluateClaim` with a call to a model later.
+// It understands English and Hebrew, and answers in Hebrew when the user writes Hebrew or the
+// app is in Hebrew.
+
+export type Lang = 'en' | 'he';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+function formatDate(iso: string, lang: Lang): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return lang === 'he' ? `${d} ב${MONTHS_HE[m - 1]} ${y}` : `${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+/** Whole days from `today` (YYYY-MM-DD) to the item's end date; negative once it has ended. */
+function daysLeft(item: Pick<Item, 'endDate'>, today: string): number {
+  const ms = Date.parse(`${item.endDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);
+  return Math.round(ms / 86_400_000);
+}
 
 export type Verdict = 'covered' | 'unclear' | 'not_covered';
 
@@ -46,10 +64,10 @@ function includesAny(text: string, words: string[]): boolean {
   return words.some((w) => text.includes(w));
 }
 
-export function evaluateClaim(item: WarrantyItem, description: string): ClaimResult {
-  const lang: Lang = hasHebrew(description) || getLang() === 'he' ? 'he' : 'en';
+export function evaluateClaim(item: Item, description: string, appLang: Lang, today: string): ClaimResult {
+  const lang: Lang = hasHebrew(description) || appLang === 'he' ? 'he' : 'en';
   const text = ` ${description.toLowerCase()} `;
-  const left = daysLeft(item);
+  const left = daysLeft(item, today);
   const he = lang === 'he';
 
   if (left < 0) {
@@ -101,7 +119,7 @@ export function evaluateClaim(item: WarrantyItem, description: string): ClaimRes
   };
 }
 
-export function buildClaimLetter(item: WarrantyItem, problem: string, lang: Lang = getLang()): string {
+export function buildClaimLetter(item: Item, problem: string, lang: Lang): string {
   const lines =
     lang === 'he'
       ? [
@@ -153,7 +171,21 @@ export function buildClaimLetter(item: WarrantyItem, problem: string, lang: Lang
   return lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
-/** "AI-generated draft, not legal advice." in the given language. */
-export function disclaimer(lang: Lang = getLang()): string {
-  return lang === 'he' ? 'טיוטה שנוצרה על ידי AI, ואינה ייעוץ משפטי.' : 'AI-generated draft, not legal advice.';
-}
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const assistant = new Hono<AuthEnv>();
+assistant.use('*', requireUser);
+
+// POST /api/assistant { itemId, description, lang?: 'en' | 'he', today?: 'YYYY-MM-DD' }
+assistant.post('/', async (c) => {
+  const user = c.get('user');
+  const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+  const description = typeof body.description === 'string' ? body.description.trim().slice(0, 2000) : '';
+  if (!description) return c.json({ error: 'description is required' }, 400);
+  const item = await getItem(user.id, String(body.itemId ?? ''));
+  if (!item) return c.json({ error: 'Item not found' }, 404);
+  const lang: Lang = body.lang === 'he' ? 'he' : 'en';
+  // The app sends its own "today" (it pins a demo date that matches the sample data).
+  const today = typeof body.today === 'string' && ISO_DATE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
+  return c.json(evaluateClaim(item, description, lang, today));
+});

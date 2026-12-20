@@ -62,52 +62,102 @@ Home ── 🔔 ──▶ Reminders ── View details ──▶ Item details
 | Resolution | 80%+ clear AI verdicts, with a claim letter generated for each failure |
 | Expiration rescue | 100% of reminders delivered; 0% warranties lost by accident |
 
-## Running the app
+## Architecture
 
-The app lives in [`app/`](app/) and is built with [Expo](https://expo.dev) (React Native + TypeScript + Expo Router). Requires Node.js 20+.
-
-```bash
-cd app
-npm install
-neon login               # once per computer (Neon CLI: npm i -g neon@latest)
-neon env pull            # writes .env.local with the Neon endpoints (never commit it)
-npx expo start --web     # run in the browser
-npx expo start           # or scan the QR code with Expo Go on your phone
-npx tsc --noEmit         # typecheck
+```
+frontend/  Expo app (web build)  ──HTTPS + sign-in token──▶  backend/  Node API  ──▶  Neon Postgres
+     └──────────── sign in / sign up ──────────▶  Neon Auth (Managed Better Auth)
 ```
 
-Prototype notes:
+| Folder | What it is | Runs on |
+|---|---|---|
+| [`frontend/`](frontend/) | The Expo app (React Native + TypeScript + Expo Router), built for the web | Railway service `frontend` |
+| [`backend/`](backend/) | Node API (Hono + TypeScript): items per user, the warranty assistant, database migrations | Railway service `backend` |
 
-- **Sign-in required.** After the terms screen, every user signs in or creates an account (email and password) with Neon Auth (Managed Better Auth). The sign-out button is at the top of the home screen.
-- **Data in Neon Postgres.** Items are stored in the `warranty_items` table of the Neon project `covered` (`rapid-butterfly-43653498`). The app talks to it through the Neon Data API with the user's sign-in token, and Row Level Security keeps every user to their own items. A new account starts with the sample items. The schema is in `app/db/migrations/`.
-- **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands Hebrew and answers, and drafts the claim letter, in Hebrew. Texts live in `app/src/i18n/strings.ts`.
-- **No secrets in the app.** The app only reads the public Neon Auth and Data API URLs (`app/app.config.ts`). The database password stays in `.env.local`, which is git-ignored.
-- **Mock AI.** The assistant is a keyword-based stand-in (`app/src/lib/mockAI.ts`). Swap `evaluateClaim` for a real service later.
+- **Sign-in:** the app signs users in with Neon Auth and sends the user's short-lived JWT to the backend. The backend checks it against Neon Auth's public keys and serves only that user's items.
+- **Database:** Neon project `covered` (`rapid-butterfly-43653498`). Each environment has its own Neon branch: `production` and `dev`.
+- **Migrations:** `backend/db/migrations/*.sql`, applied in order by `npm run migrate`, and automatically before the server starts on every deploy.
+- **No secrets in the app or the repo.** The backend reads `DATABASE_URL` from Railway (or `.env.local` locally, git-ignored) and derives the Neon Auth address from it. The app only knows the backend's URL (`EXPO_PUBLIC_API_URL`).
+
+## Environments (Railway)
+
+| Railway environment | Git branch | Neon branch | Services |
+|---|---|---|---|
+| `production` | `main` | `production` | `frontend`, `backend` |
+| `dev` | `dev` | `dev` | `frontend`, `backend` |
+
+A merge into `dev` deploys the dev environment; a merge into `main` deploys production. Each service builds from its own folder (Railway root directory `/frontend` or `/backend`).
+
+| Service | Build | Start | Variables |
+|---|---|---|---|
+| `backend` | `npm run build` | `npm start` (migrate, then serve) | `DATABASE_URL` (Neon branch, pooled), `ALLOWED_ORIGINS=https://${{frontend.RAILWAY_PUBLIC_DOMAIN}}` |
+| `frontend` | `npm run build` (`expo export --platform web`) | `npm start` (static server) | `EXPO_PUBLIC_API_URL=https://${{backend.RAILWAY_PUBLIC_DOMAIN}}` |
+
+Each frontend URL must also be a trusted domain in Neon Auth for its branch: `neon neon-auth domain add https://<frontend-domain> --branch <production|dev>`.
+
+## Running locally
+
+Requires Node.js 22+, the Neon CLI (`npm i -g neon@latest`) and access to the Neon project.
+
+```bash
+# 1. Backend (port 3000), on the Neon dev branch
+cd backend
+npm install
+neon login
+neon init -y --agent claude-code --org-id org-small-mud-51348834 --project-id rapid-butterfly-43653498
+neon checkout dev          # writes .env.local for the dev branch (never commit it)
+npm run build && npm run migrate
+npm run dev
+
+# 2. Frontend (another terminal), talks to http://localhost:3000
+cd frontend
+npm install
+npx expo start --web
+```
+
+### API
+
+| Method | Path | |
+|---|---|---|
+| `GET` | `/health` | Railway health check; also checks the database |
+| `GET` | `/api/config` | Public: the Neon Auth URL for this environment |
+| `GET` | `/api/items` | The user's items (a new account gets the sample items once) |
+| `POST` | `/api/items` | Add an item |
+| `PATCH` | `/api/items/:id` | Update an item (any subset of fields) |
+| `DELETE` | `/api/items/:id` | Delete an item |
+| `POST` | `/api/assistant` | `{ itemId, description, lang, today }` → coverage verdict and claim letter |
+
+Every `/api/items` and `/api/assistant` call needs `Authorization: Bearer <Neon Auth JWT>`.
+
+### Prototype notes
+
+- **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands Hebrew and answers in Hebrew. Texts live in `frontend/src/i18n/strings.ts`.
+- **Mock AI.** The assistant is a keyword-based stand-in (`backend/src/assistant.ts`). Swap `evaluateClaim` for a model call later.
 - **No OCR yet.** After a scan or upload, the details are typed in by hand ("Fill with sample data" is available for demos).
-- **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `app/src/lib/warranty.ts` to use the real date.
+- **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `frontend/src/lib/warranty.ts` to use the real date.
 - Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
 
-### App structure (`app/`)
+### Code map
 
 | Path | Contents |
 |---|---|
-| `app/app/` | Screens (Expo Router): `index` legal gate, `sign-in`, `home`, `add` (ingestion sheet), `verify`, `item/[id]`, `reminders`, `assistant/[id]` |
-| `app/src/theme.ts` | Design tokens (colors, fonts, radius) from the Stitch design system |
-| `app/src/lib/` | `warranty.ts` (dates and status), `mockAI.ts` (verdict and claim letter), `notifications.ts` (reminders) |
-| `app/src/store/auth.tsx` | Sign-in state (Neon Auth): sign up, sign in, sign out, session |
-| `app/src/store/items.tsx` | Item state, read and written through the Neon Data API |
-| `app/src/i18n/` | Translations (English and Hebrew) and the language switch |
-| `app/src/lib/neon.ts` | The Neon client (auth + Data API) |
-| `app/db/migrations/` | SQL schema: `warranty_items` table and its Row Level Security policy |
-| `app/neon.ts` | Neon project services: auth, Data API, storage bucket, realtime |
-| `app/src/data/seed.ts` | Sample items, consistent with the Stitch screens |
-| `app/src/components/ui.tsx` | Shared UI: badge, item card, buttons, disclaimer |
+| `frontend/app/` | Screens (Expo Router): `index` legal gate, `sign-in`, `home`, `add`, `verify`, `item/[id]`, `reminders`, `assistant/[id]` |
+| `frontend/src/lib/api.ts` | Calls the backend with the user's token |
+| `frontend/src/lib/neon.ts` | The Neon Auth client (its URL comes from the backend) |
+| `frontend/src/store/` | `auth.tsx` (sign-in state), `items.tsx` (items, via the backend) |
+| `frontend/src/i18n/` | Translations and the language switch |
+| `frontend/src/theme.ts`, `src/components/ui.tsx` | Design tokens and shared UI |
+| `backend/src/server.ts` | The API: routes, CORS, health check |
+| `backend/src/items.ts` · `assistant.ts` · `auth.ts` | Items per user · the assistant · JWT check |
+| `backend/src/migrate.ts`, `backend/db/migrations/` | Migration runner and the SQL schema |
+| `backend/neon.ts` | Neon project services (auth, Data API, storage, realtime) |
 
 ## Repository contents
 
 | File | Contents |
 |---|---|
-| [`app/`](app/) | The Expo mobile app (see above) |
+| [`frontend/`](frontend/) | The Expo app (see Architecture) |
+| [`backend/`](backend/) | The Node API and database migrations |
 | [`Covered-AI-PRD.md`](Covered-AI-PRD.md) | The full PRD |
 | [`Covered-AI-Stitch-Screens.md`](Covered-AI-Stitch-Screens.md) | Detailed screen spec and status in Stitch |
 | [`stitch-screens/`](stitch-screens/) | Screenshots of all screens |
@@ -115,5 +165,5 @@ Prototype notes:
 
 ## Branches
 
-- `main`: the stable, approved version
-- `dev`: day-to-day work, merged into `main` after approval
+- `main`: the stable, approved version. Deploys to Railway `production`.
+- `dev`: day-to-day work, merged into `main` after approval. Deploys to Railway `dev`.

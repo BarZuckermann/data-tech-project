@@ -1,16 +1,12 @@
--- Covered AI: warranty items table, one row per item in a user's vault.
+-- Covered AI: warranty items, one row per item in a user's vault.
 --
 -- Users come from Neon Auth (Managed Better Auth), stored in neon_auth."user".
--- The app reads and writes this table through the Neon Data API with the
--- signed-in user's JWT. Row Level Security limits every user to their own rows.
---
--- Requires the Data API to be enabled on the branch (`dataApi: true` in neon.ts,
--- then `neon deploy`), which creates the `authenticated` role and auth.user_id().
+-- The backend reads and writes this table as the database owner and always filters
+-- by the signed-in user's id. Safe to run again on a branch that already has the table.
 
 CREATE TABLE IF NOT EXISTS public.warranty_items (
   id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id          uuid        NOT NULL DEFAULT (auth.user_id())::uuid
-                               REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
+  user_id          uuid        NOT NULL REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
   name             text        NOT NULL CHECK (length(trim(name)) > 0),
   brand            text        NOT NULL DEFAULT '',
   model            text,
@@ -43,13 +39,21 @@ CREATE TRIGGER warranty_items_updated_at
   BEFORE UPDATE ON public.warranty_items
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- Row Level Security: each signed-in user sees and changes only their own items.
+-- Row Level Security as a second guard: if the Neon Data API is on for this branch, a signed-in
+-- user reaching the table directly still sees only their own rows. (The owner role the backend
+-- uses is not affected.)
 ALTER TABLE public.warranty_items ENABLE ROW LEVEL SECURITY;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.warranty_items TO authenticated;
-
-DROP POLICY IF EXISTS "Users manage their own items" ON public.warranty_items;
-CREATE POLICY "Users manage their own items" ON public.warranty_items
-  FOR ALL TO authenticated
-  USING (user_id = (SELECT auth.user_id())::uuid)
-  WITH CHECK (user_id = (SELECT auth.user_id())::uuid);
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+     AND to_regprocedure('auth.user_id()') IS NOT NULL THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON public.warranty_items TO authenticated;
+    DROP POLICY IF EXISTS "Users manage their own items" ON public.warranty_items;
+    CREATE POLICY "Users manage their own items" ON public.warranty_items
+      FOR ALL TO authenticated
+      USING (user_id = (SELECT auth.user_id())::uuid)
+      WITH CHECK (user_id = (SELECT auth.user_id())::uuid);
+  END IF;
+END;
+$$;

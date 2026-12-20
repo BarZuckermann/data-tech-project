@@ -1,0 +1,42 @@
+// Configuration from environment variables.
+//
+// Railway sets these per environment (production / dev). Locally, `neon env pull`
+// writes them to .env.local, which is loaded here when it exists.
+try {
+  process.loadEnvFile('.env.local');
+} catch {
+  // No .env.local (e.g. on Railway): use the real environment.
+}
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing environment variable ${name}. Locally, run \`neon env pull\` in the backend folder.`);
+  }
+  return value;
+}
+
+export const DATABASE_URL = required('DATABASE_URL');
+
+/**
+ * Neon Auth lives next to the database endpoint, so its URL can be derived from DATABASE_URL:
+ *   postgresql://…@ep-x-pooler.<region>.neon.tech/<db>  →  https://ep-x.neonauth.<region>.neon.tech/<db>/auth
+ * NEON_AUTH_BASE_URL overrides it when set.
+ */
+function authUrlFrom(databaseUrl: string): string {
+  const url = new URL(databaseUrl);
+  const [endpoint, ...rest] = url.hostname.split('.');
+  const host = [endpoint.replace(/-pooler$/, ''), 'neonauth', ...rest].join('.');
+  return `https://${host}${url.pathname}/auth`;
+}
+
+export const NEON_AUTH_BASE_URL = (process.env.NEON_AUTH_BASE_URL ?? authUrlFrom(DATABASE_URL)).replace(/\/$/, '');
+export const NEON_AUTH_JWKS_URL = process.env.NEON_AUTH_JWKS_URL ?? `${NEON_AUTH_BASE_URL}/.well-known/jwks.json`;
+
+/** Comma-separated origins allowed to call the API (the frontend's URL). Unset = any origin. */
+export const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+export const PORT = Number(process.env.PORT ?? 3000);

@@ -6,8 +6,10 @@ import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../../src/store/items';
 import { Button, Disclaimer } from '../../src/components/ui';
-import { ClaimResult, disclaimer, evaluateClaim, hasHebrew } from '../../src/lib/mockAI';
-import { daysLeft, formatDate } from '../../src/lib/warranty';
+import { ClaimResult, disclaimer, hasHebrew } from '../../src/lib/mockAI';
+import { api } from '../../src/lib/api';
+import { getLang } from '../../src/i18n';
+import { daysLeft, formatDate, today, toISO } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, t } from '../../src/i18n';
 
@@ -52,11 +54,14 @@ export default function Assistant() {
     setInput('');
     setMessages((m) => [...m, { id: m.length, role: 'user', text }]);
     setThinking(true);
-    setTimeout(() => {
-      const result = evaluateClaim(item, text);
-      setMessages((m) => [...m, { id: m.length, role: 'ai', result }]);
-      setThinking(false);
-    }, 700);
+    // The assistant runs on the backend (backend/src/assistant.ts).
+    api<ClaimResult>('/api/assistant', {
+      method: 'POST',
+      body: { itemId: item.id, description: text, lang: getLang(), today: toISO(today()) },
+    })
+      .then((result) => setMessages((m) => [...m, { id: m.length, role: 'ai', result }]))
+      .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', text: t('db.error') }]))
+      .finally(() => setThinking(false));
   };
 
   return (
