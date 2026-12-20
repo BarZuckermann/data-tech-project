@@ -17,15 +17,19 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 | `Covered-AI-PRD.md` | The full PRD and the product's source of truth: problem, KPIs, MVP scope, business, and the screen spec (section 6) |
 | `Covered-AI-Stitch-Screens.md` | Detailed spec of the 7 screens in Stitch, sample data, user flow, and each screen's ID and status |
 | `stitch-screens/` | PNG of each screen (0–6), named `<number>-<name>.png` |
-| `app/` | The Expo (React Native + TypeScript + Expo Router) mobile app. Screens in `app/app/`, logic and theme in `app/src/` |
+| `frontend/` | The Expo (React Native + TypeScript + Expo Router) app, built for the web. Screens in `frontend/app/`, logic and theme in `frontend/src/` |
+| `backend/` | Node API (Hono + TypeScript): items per user, the assistant, migrations in `backend/db/migrations/` |
 
-## The app (`app/`)
+## The app (`frontend/` + `backend/`)
+
+- Railway: environments `production` (branch `main`) and `dev` (branch `dev`), each with services `frontend` and `backend`. Neon branches `production` and `dev` match them. See README → Environments.
+- Database changes go in a new `backend/db/migrations/NNN_name.sql`; never edit one that has shipped.
 
 - Run: `cd app`, then `npm install`, then `npx expo start --web` (or `npx expo start` for Expo Go). Typecheck with `npx tsc --noEmit`.
 - Local-only prototype: AsyncStorage, no backend, **no API keys**. The AI assistant is a mock (`src/lib/mockAI.ts`) and there is no real OCR.
 - The demo clock in `src/lib/warranty.ts` (`USE_DEMO_CLOCK`) pins "today" to Nov 14, 2026 so the sample data in `src/data/seed.ts` matches the Stitch screens. Keep the seed data consistent with the Stitch sample data below.
 - Design tokens live in `src/theme.ts`; keep them in sync with the Stitch design system.
-- The Expo SDK is new: check https://docs.expo.dev before using an Expo API from memory (see `app/AGENTS.md`).
+- The Expo SDK is new: check https://docs.expo.dev before using an Expo API from memory (see `frontend/AGENTS.md`).
 
 ## Working rules
 

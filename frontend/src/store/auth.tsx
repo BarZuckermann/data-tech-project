@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { neon, neonConfigured } from '../lib/neon';
+import { getAuth } from '../lib/neon';
+import { setTokenGetter } from '../lib/api';
 import { t } from '../i18n';
 
 export type AuthUser = { id: string; email: string; name: string };
@@ -15,8 +16,10 @@ type AuthState = {
 
 const Ctx = createContext<AuthState | null>(null);
 
+type SessionData = { user?: { id?: string; email?: string; name?: string }; session?: { token?: string } } | null;
+
 function toUser(data: unknown): AuthUser | null {
-  const u = (data as { user?: { id?: string; email?: string; name?: string } } | null)?.user;
+  const u = (data as SessionData)?.user;
   if (!u?.id) return null;
   return { id: u.id, email: u.email ?? '', name: u.name ?? '' };
 }
@@ -32,18 +35,26 @@ function messageOf(error: unknown, fallback: string): string {
   return e.message || fallback;
 }
 
+// Every backend call carries the user's short-lived Neon Auth JWT. The auth client caches
+// the session and refreshes the token when it expires.
+setTokenGetter(async () => {
+  try {
+    const { auth } = await getAuth();
+    const { data } = await auth.getSession();
+    return (data as SessionData)?.session?.token ?? null;
+  } catch {
+    return null;
+  }
+});
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!neonConfigured) {
-      setUser(null);
-      return;
-    }
     try {
-      const { data } = await neon.auth.getSession();
+      const { auth } = await getAuth();
+      const { data } = await auth.getSession();
       setUser(toUser(data));
     } catch {
       setUser(null);
@@ -56,9 +67,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn: AuthState['signIn'] = useCallback(
     async (email, password) => {
-      if (!neonConfigured) return t('auth.err.notConfigured');
       try {
-        const { error } = await neon.auth.signIn.email({ email: email.trim(), password });
+        const { auth } = await getAuth();
+        const { error } = await auth.signIn.email({ email: email.trim(), password });
         if (error) return messageOf(error, t('auth.err.signIn'));
         await refresh();
         return null;
@@ -71,9 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp: AuthState['signUp'] = useCallback(
     async (name, email, password) => {
-      if (!neonConfigured) return t('auth.err.notConfigured');
       try {
-        const { error } = await neon.auth.signUp.email({ name: name.trim(), email: email.trim(), password });
+        const { auth } = await getAuth();
+        const { error } = await auth.signUp.email({ name: name.trim(), email: email.trim(), password });
         if (error) return messageOf(error, t('auth.err.signUp'));
         await refresh();
         return null;
@@ -86,7 +97,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await neon.auth.signOut();
+      const { auth } = await getAuth();
+      await auth.signOut();
     } finally {
       setUser(null);
     }

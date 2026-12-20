@@ -1,0 +1,29 @@
+{
+  "name": "covered-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Covered AI API: warranty items per signed-in user, and the warranty assistant.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/migrate.js && node dist/server.js",
+    "migrate": "node dist/migrate.js",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@neon/config": "^1.18.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "@types/node": "^26.6.12",
+    "hono": "^5.0.3",
+    "jose": "^6.3.1",
+    "typescript": "^7.1.2"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}
