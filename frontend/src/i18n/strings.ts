@@ -173,8 +173,9 @@ export const en = {
   'ai.quick.crackedScreen': 'Cracked screen',
   'ai.letterTitle': 'Draft claim letter',
   'ai.letterLabel': 'Claim letter text',
-  'ai.copy': 'Copy to clipboard',
+  'ai.copy': 'Copy letter',
   'ai.copied': 'Copied!',
+  'ai.copyFailed': 'Could not copy. Tap Edit draft, select the text and copy it.',
   'ai.editDraft': 'Edit draft',
   'ai.done': 'Done',
 } as const;
@@ -343,8 +344,9 @@ export const he: Record<StringKey, string> = {
   'ai.quick.crackedScreen': 'המסך נסדק',
   'ai.letterTitle': 'טיוטת מכתב תביעה',
   'ai.letterLabel': 'הטקסט של מכתב התביעה',
-  'ai.copy': 'העתקה',
+  'ai.copy': 'העתקת המכתב',
   'ai.copied': 'הועתק!',
+  'ai.copyFailed': 'ההעתקה לא הצליחה. אפשר ללחוץ על עריכת הטיוטה, לסמן את הטקסט ולהעתיק.',
   'ai.editDraft': 'עריכת הטיוטה',
   'ai.done': 'סיום',
 };
