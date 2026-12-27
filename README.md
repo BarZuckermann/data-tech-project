@@ -134,7 +134,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 
 - **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands Hebrew and answers in Hebrew. Texts live in `frontend/src/i18n/strings.ts`.
 - **Mock AI.** The assistant is a keyword-based stand-in (`backend/src/assistant.ts`). Swap `evaluateClaim` for a model call later.
-- **Receipt scanning (server side).** `POST /api/scan` reads a receipt photo with Gemini; the app does not call it yet, so the details are still typed in by hand ("Fill with sample data" is available for demos).
+- **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos).
 - **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `frontend/src/lib/warranty.ts` to use the real date.
 - Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
 

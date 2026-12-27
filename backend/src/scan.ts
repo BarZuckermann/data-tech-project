@@ -17,7 +17,8 @@ export type ScanResult = {
   warrantyMonths: number | null;
 };
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+// Gemini reads PDFs too, so an uploaded PDF receipt is scanned like a photo.
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // a base64 phone photo is well under this
 
 const PROMPT = `You read shop receipts and invoices, in Hebrew or English.
