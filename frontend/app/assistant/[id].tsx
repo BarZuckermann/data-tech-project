@@ -20,6 +20,9 @@ type Message =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'ai'; text?: string; result?: ClaimResult };
 
+/** Common faults offered as one-tap messages. The texts must match the keywords in backend/src/assistant.ts. */
+const QUICK_REPLIES = ['ai.quick.noPower', 'ai.quick.dropped', 'ai.quick.water', 'ai.quick.noise', 'ai.quick.crackedScreen'] as const;
+
 // Screen 6: Warranty AI Assistant & Claim Drafter
 export default function Assistant() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,10 +51,9 @@ export default function Assistant() {
   }
 
   const left = daysLeft(item);
-  const send = () => {
-    const text = input.trim();
+  const send = (message: string) => {
+    const text = message.trim();
     if (!text || thinking) return;
-    setInput('');
     setMessages((m) => [...m, { id: m.length, role: 'user', text }]);
     setThinking(true);
     // The assistant runs on the backend (backend/src/assistant.ts).
@@ -62,6 +64,12 @@ export default function Assistant() {
       .then((result) => setMessages((m) => [...m, { id: m.length, role: 'ai', result }]))
       .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', text: t('db.error') }]))
       .finally(() => setThinking(false));
+  };
+
+  const sendInput = () => {
+    if (!input.trim() || thinking) return;
+    send(input);
+    setInput('');
   };
 
   return (
@@ -107,6 +115,20 @@ export default function Assistant() {
           {thinking ? <Text style={s.thinking}>{t('ai.thinking')}</Text> : null}
         </ScrollView>
 
+        <View style={s.quickReplies}>
+          {QUICK_REPLIES.map((key) => (
+            <Pressable
+              key={key}
+              onPress={() => send(t(key))}
+              disabled={thinking}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.quickReply, pressed && { backgroundColor: colors.badge.active.bg }, thinking && { opacity: 0.4 }]}
+            >
+              <Text style={s.quickReplyText}>{t(key)}</Text>
+            </Pressable>
+          ))}
+        </View>
+
         <View style={s.inputBar}>
           <TextInput
             value={input}
@@ -116,10 +138,10 @@ export default function Assistant() {
             style={s.input}
             multiline
             accessibilityLabel={t('ai.placeholder')}
-            onSubmitEditing={send}
+            onSubmitEditing={sendInput}
           />
           <Pressable
-            onPress={send}
+            onPress={sendInput}
             disabled={!input.trim() || thinking}
             accessibilityRole="button"
             accessibilityLabel={t('ai.send')}
@@ -213,6 +235,9 @@ const s = StyleSheet.create({
   letterActions: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 14 },
   editLink: { paddingHorizontal: 6, paddingVertical: 10 },
   editLinkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
+  quickReplies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  quickReply: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9 },
+  quickReplyText: { fontFamily: fonts.medium, fontSize: 14, color: colors.primary },
   inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, maxWidth: 560, width: '100%', alignSelf: 'center' },
   input: {
     flex: 1,
