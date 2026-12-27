@@ -187,9 +187,12 @@ function ResultCards({ result }: { result: ClaimResult }) {
   const [letter, setLetter] = useState(result.letter ?? '');
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const copy = async () => {
-    await Clipboard.setStringAsync(letter);
+    const ok = await Clipboard.setStringAsync(letter).catch(() => false);
+    setCopyFailed(!ok);
+    if (!ok) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -222,6 +225,7 @@ function ResultCards({ result }: { result: ClaimResult }) {
               <Text style={s.editLinkText}>{editing ? t('ai.done') : t('ai.editDraft')}</Text>
             </Pressable>
           </View>
+          {copyFailed ? <Text style={s.copyFailed} accessibilityRole="alert">{t('ai.copyFailed')}</Text> : null}
           <Disclaimer text={disclaimer(result.lang)} style={{ marginTop: 10 }} />
         </View>
       ) : null}
@@ -259,6 +263,7 @@ const s = StyleSheet.create({
   letter: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12 },
   letterInput: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12, minHeight: 220, textAlignVertical: 'top' },
   letterActions: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 14 },
+  copyFailed: { fontFamily: fonts.body, fontSize: 13, color: colors.badge.expired.fg, marginTop: 10 },
   editLink: { paddingHorizontal: 6, paddingVertical: 10 },
   editLinkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
   quickReplies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },

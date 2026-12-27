@@ -120,10 +120,11 @@ export function evaluateClaim(item: Item, description: string, appLang: Lang, to
 }
 
 export function buildClaimLetter(item: Item, problem: string, lang: Lang): string {
-  const lines =
+  const recipient = [item.brand, item.store].filter(Boolean).join(' / ');
+  const lines: (string | null)[] =
     lang === 'he'
       ? [
-          `לכבוד: שירות הלקוחות של ${item.brand}` + (item.store ? ` / ${item.store}` : ''),
+          recipient ? `לכבוד: שירות הלקוחות של ${recipient}` : 'לכבוד: שירות הלקוחות',
           '',
           `הנדון: תביעת אחריות – ${item.name}${item.model ? ` (דגם ${item.model})` : ''}`,
           '',
@@ -132,11 +133,12 @@ export function buildClaimLetter(item: Item, problem: string, lang: Lang): strin
           'אני פונה אליכם בבקשה לממש את האחריות על המוצר שלהלן, שעדיין נמצא בתקופת האחריות.',
           '',
           `מוצר: ${item.name}`,
-          item.model ? `דגם: ${item.model}` : '',
-          item.serial ? `מספר סידורי: ${item.serial}` : '',
-          item.store ? `נרכש ב: ${item.store}` : '',
+          item.brand ? `מותג: ${item.brand}` : null,
+          item.model ? `דגם: ${item.model}` : null,
+          item.serial ? `מספר סידורי: ${item.serial}` : null,
+          item.store ? `נרכש ב: ${item.store}` : null,
           `תאריך רכישה: ${formatDate(item.purchaseDate, lang)}`,
-          `האחריות בתוקף עד: ${formatDate(item.endDate, lang)}`,
+          `תקופת האחריות: ${item.warrantyMonths === 1 ? 'חודש אחד' : `${item.warrantyMonths} חודשים`}, בתוקף עד ${formatDate(item.endDate, lang)}`,
           '',
           'תיאור התקלה:',
           problem,
@@ -146,7 +148,7 @@ export function buildClaimLetter(item: Item, problem: string, lang: Lang): strin
           'בתודה,',
         ]
       : [
-          `To: ${item.brand} Customer Service` + (item.store ? ` / ${item.store}` : ''),
+          recipient ? `To: ${recipient} Customer Service` : 'To: Customer Service',
           '',
           `Subject: Warranty claim - ${item.name}${item.model ? ` (Model ${item.model})` : ''}`,
           '',
@@ -155,11 +157,12 @@ export function buildClaimLetter(item: Item, problem: string, lang: Lang): strin
           'I am writing to submit a warranty claim for the product below, which is still under warranty.',
           '',
           `Product: ${item.name}`,
-          item.model ? `Model: ${item.model}` : '',
-          item.serial ? `Serial number: ${item.serial}` : '',
-          item.store ? `Purchased from: ${item.store}` : '',
+          item.brand ? `Brand: ${item.brand}` : null,
+          item.model ? `Model: ${item.model}` : null,
+          item.serial ? `Serial number: ${item.serial}` : null,
+          item.store ? `Purchased from: ${item.store}` : null,
           `Date of purchase: ${formatDate(item.purchaseDate, lang)}`,
-          `Warranty ends: ${formatDate(item.endDate, lang)}`,
+          `Warranty: ${item.warrantyMonths} month${item.warrantyMonths === 1 ? '' : 's'}, valid until ${formatDate(item.endDate, lang)}`,
           '',
           'Description of the problem:',
           problem,
@@ -168,7 +171,12 @@ export function buildClaimLetter(item: Item, problem: string, lang: Lang): strin
           '',
           'Thank you,',
         ];
-  return lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n').replace(/\n{3,}/g, '\n\n');
+  return lines.filter((l) => l !== null).join('\n');
+}
+
+/** Ends the letter with the user's name, or with a placeholder to fill in when the account has none. */
+export function signLetter(letter: string, name: string | undefined, lang: Lang): string {
+  return `${letter}\n${name?.trim() || (lang === 'he' ? '[השם שלך]' : '[Your name]')}`;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -187,5 +195,7 @@ assistant.post('/', async (c) => {
   const lang: Lang = body.lang === 'he' ? 'he' : 'en';
   // The app sends its own "today" (it pins a demo date that matches the sample data).
   const today = typeof body.today === 'string' && ISO_DATE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
-  return c.json(evaluateClaim(item, description, lang, today));
+  const result = evaluateClaim(item, description, lang, today);
+  if (result.letter) result.letter = signLetter(result.letter, user.name, result.lang);
+  return c.json(result);
 });
