@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getAuth } from '../lib/neon';
-import { setTokenGetter } from '../lib/api';
+import { api, setTokenGetter } from '../lib/api';
 import { t } from '../i18n';
 
 export type AuthUser = { id: string; email: string; name: string };
@@ -12,6 +12,8 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** Checks the password, then deletes the account with everything in it. */
+  deleteAccount: (password: string) => Promise<string | null>;
 };
 
 const Ctx = createContext<AuthState | null>(null);
@@ -104,7 +106,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ checking, user, signIn, signUp, signOut }), [checking, user, signIn, signUp, signOut]);
+  const email = user?.email;
+  const deleteAccount: AuthState['deleteAccount'] = useCallback(
+    async (password) => {
+      if (!email) return t('auth.err.network');
+      try {
+        // Signing in again checks the password. The user in the app stays the same, so nothing reloads.
+        const { auth } = await getAuth();
+        const { error } = await auth.signIn.email({ email, password });
+        if (error) return messageOf(error, t('auth.err.signIn'));
+      } catch (e) {
+        return messageOf(e, t('auth.err.network'));
+      }
+      try {
+        await api('/api/account', { method: 'DELETE' });
+      } catch {
+        return t('account.err.delete');
+      }
+      await signOut().catch(() => {}); // the session is already gone on the server
+      return null;
+    },
+    [email, signOut],
+  );
+
+  const value = useMemo(() => ({ checking, user, signIn, signUp, signOut, deleteAccount }), [checking, user, signIn, signUp, signOut, deleteAccount]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

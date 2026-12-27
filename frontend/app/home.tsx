@@ -15,7 +15,7 @@ import { colors, fonts, radius, shadow } from '../src/theme';
 export default function Home() {
   useLang(); // re-render in the new language when it changes
   const { items, accepted, error, reload } = useItems();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
 
   if (!accepted) return <Redirect href="/" />;
@@ -40,7 +40,7 @@ export default function Home() {
               else router.push('/add'); // The assistant needs an item to talk about.
             }}
           />
-          <IconButton name="log-out-outline" label={t('home.signOut')} onPress={() => void signOut()} />
+          <IconButton name="person-circle-outline" label={t('account.title')} onPress={() => router.push('/account')} />
         </View>
       </View>
 
