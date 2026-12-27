@@ -262,7 +262,7 @@ assistant.post('/', async (c) => {
   const item = await getItem(user.id, String(body.itemId ?? ''));
   if (!item) return c.json({ error: 'Item not found' }, 404);
   const lang: Lang = body.lang === 'he' ? 'he' : 'en';
-  // The app sends its own "today" (it pins a demo date that matches the sample data).
+  // The app sends its own "today": the date on the user's device, which can differ from the server's (UTC).
   const today = typeof body.today === 'string' && ISO_DATE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const result = evaluateClaim(item, description, lang, today);
   if (result.letter) result.letter = signLetter(result.letter, user.name, result.lang);

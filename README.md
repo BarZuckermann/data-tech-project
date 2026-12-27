@@ -138,7 +138,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 - **Assistant.** A keyword-based stand-in (`backend/src/assistant.ts`); swap `evaluateClaim` for a model call later. Quick-reply buttons send common faults in one tap, and each item's chat is saved in Neon and loaded again.
 - **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos). When the receipt states no warranty period, a dialog offers the 12-month default, typing it in, or leaving it empty for now.
 - **Add-item form.** Clear errors for an empty name or brand, a bad or future purchase date, and a missing warranty. Product-type chips (phone, computer, TV, large or small appliance, other) suggest a warranty length.
-- **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `frontend/src/lib/warranty.ts` to use the real date.
+- **Real date.** "Today" is the date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample items have fixed dates, so their days left differ from the Stitch screens, which show Nov 14, 2026.
 - Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
 
 ### Code map

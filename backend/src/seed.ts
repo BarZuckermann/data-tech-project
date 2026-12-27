@@ -1,5 +1,5 @@
 // Sample items for a new account, kept consistent with Covered-AI-Stitch-Screens.md.
-// With the app's demo clock (Nov 14, 2026): Dyson 18 days left, MacBook 5, Nespresso 26.
+// The Stitch screens show them as of Nov 14, 2026: Dyson 18 days left, MacBook 5, Nespresso 26.
 export const SEED_ITEMS = [
   { name: 'Samsung Refrigerator', brand: 'Samsung', store: 'Home Appliances Center', purchase_date: '2025-03-12', warranty_months: 60, end_date: '2030-03-12' },
   { name: 'Dyson V15 Detect Vacuum', brand: 'Dyson', model: 'SV47', serial: 'D15-8X2K-4471', store: 'Electronics Hub', purchase_date: '2024-12-02', warranty_months: 24, end_date: '2026-12-02' },

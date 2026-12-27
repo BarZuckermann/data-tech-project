@@ -69,8 +69,7 @@ export default function Verify() {
   const parsedDate = parseISO(date);
   const parsedMonths = Number(months);
   const monthsOk = Number.isInteger(parsedMonths) && parsedMonths > 0 && parsedMonths <= 240;
-  // "Future" uses the real date, not the demo clock, so a receipt from this week is accepted.
-  const isFuture = !!parsedDate && parsedDate.getTime() > realToday().getTime();
+  const isFuture = !!parsedDate && parsedDate.getTime() > today().getTime();
 
   const nameError = !name.trim() ? t('verify.nameErr') : undefined;
   const brandError = !brand.trim() ? t('verify.brandErr') : undefined;
@@ -295,12 +294,6 @@ export default function Verify() {
 const PRODUCT_TYPES = ['phone', 'computer', 'tv', 'large', 'small', 'other'] as const;
 type ProductType = (typeof PRODUCT_TYPES)[number];
 const SUGGESTED_MONTHS: Record<ProductType, number> = { phone: 12, computer: 12, tv: 36, large: 36, small: 12, other: 12 };
-
-/** The real date on this device (the warranty demo clock stays pinned). */
-function realToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
 
 function Field({
   label,
