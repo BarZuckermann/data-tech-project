@@ -15,6 +15,9 @@ export type ScanResult = {
   /** YYYY-MM-DD */
   purchaseDate: string | null;
   warrantyMonths: number | null;
+  store: string | null;
+  /** Total paid for the product, in the receipt's currency (usually shekels). */
+  price: number | null;
 };
 
 // Gemini reads PDFs too, so an uploaded PDF receipt is scanned like a photo.
@@ -27,6 +30,8 @@ Find the main product that was bought and return:
 - brand: the manufacturer (e.g. "Samsung"), not the shop.
 - purchaseDate: the purchase date as YYYY-MM-DD. Receipts from Israel write dates day first (DD/MM/YY).
 - warrantyMonths: the warranty length in months only if the receipt states it, otherwise null.
+- store: the shop's name as printed at the top of the receipt (e.g. "KSP", "Ivory").
+- price: the amount paid for that product as a number, without the currency sign (the line price, or the total if it is the only item).
 Use null for anything you cannot find. Do not guess a product or a date.`;
 
 // Gemini's structured output: it must answer with exactly these fields.
@@ -37,8 +42,10 @@ const RESPONSE_SCHEMA = {
     brand: { type: 'STRING', nullable: true },
     purchaseDate: { type: 'STRING', nullable: true },
     warrantyMonths: { type: 'INTEGER', nullable: true },
+    store: { type: 'STRING', nullable: true },
+    price: { type: 'NUMBER', nullable: true },
   },
-  required: ['productName', 'brand', 'purchaseDate', 'warrantyMonths'],
+  required: ['productName', 'brand', 'purchaseDate', 'warrantyMonths', 'store', 'price'],
 };
 
 /** Accepts plain base64 or a data URL (`data:image/jpeg;base64,...`). */
@@ -59,11 +66,14 @@ function clean(value: unknown): ScanResult {
   const date = text(v.purchaseDate);
   const validDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : null;
   const months = typeof v.warrantyMonths === 'number' ? Math.round(v.warrantyMonths) : null;
+  const price = typeof v.price === 'number' && Number.isFinite(v.price) && v.price >= 0 && v.price <= 10_000_000 ? Math.round(v.price * 100) / 100 : null;
   return {
     productName: text(v.productName),
     brand: text(v.brand),
     purchaseDate: validDate,
     warrantyMonths: months && months > 0 && months <= 240 ? months : null,
+    store: text(v.store),
+    price,
   };
 }
 

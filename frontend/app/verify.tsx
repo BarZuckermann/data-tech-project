@@ -29,6 +29,7 @@ export default function Verify() {
   const [model, setModel] = useState(existing?.model ?? '');
   const [serial, setSerial] = useState(existing?.serial ?? '');
   const [store, setStore] = useState(existing?.store ?? '');
+  const [price, setPrice] = useState(existing?.price != null ? String(existing.price) : '');
   const [date, setDate] = useState(existing?.purchaseDate ?? toISO(today()));
   const [months, setMonths] = useState(String(existing?.warrantyMonths ?? 24));
 
@@ -47,6 +48,8 @@ export default function Verify() {
         if (!r.productName && !r.brand && !r.purchaseDate) return setScan('failed');
         if (r.productName) setName((v) => v || r.productName!);
         if (r.brand) setBrand((v) => v || r.brand!);
+        if (r.store) setStore((v) => v || r.store!);
+        if (r.price !== null && r.price !== undefined) setPrice((v) => v || String(r.price));
         if (r.purchaseDate) setDate((v) => (v === initialDate || !v ? r.purchaseDate! : v));
         if (r.warrantyMonths) setMonths((v) => (v === '24' || !v ? String(r.warrantyMonths) : v));
         else setAskWarranty(true); // not on the receipt: let the user choose
@@ -76,7 +79,9 @@ export default function Verify() {
   const brandError = !brand.trim() ? t('verify.brandErr') : undefined;
   const dateError = !parsedDate ? t('verify.dateErr') : isFuture ? t('verify.dateFuture') : undefined;
   const monthsError = !months.trim() ? t('verify.monthsRequired') : !monthsOk ? t('verify.monthsErr') : undefined;
-  const valid = !nameError && !brandError && !dateError && !monthsError;
+  const parsedPrice = Number(price.trim().replace(/[₪,\s]/g, ''));
+  const priceError = price.trim() && (!Number.isFinite(parsedPrice) || parsedPrice < 0) ? t('verify.priceErr') : undefined;
+  const valid = !nameError && !brandError && !dateError && !monthsError && !priceError;
 
   const pickType = (next: ProductType) => {
     setType(next);
@@ -89,6 +94,7 @@ export default function Verify() {
     setModel('SV47');
     setSerial('D15-8X2K-4471');
     setStore('Electronics Hub');
+    setPrice('2499');
     setDate('2024-12-02');
     setMonths('24');
   };
@@ -102,6 +108,7 @@ export default function Verify() {
       model: model.trim() || undefined,
       serial: serial.trim() || undefined,
       store: store.trim() || undefined,
+      price: price.trim() ? parsedPrice : null, // null clears a price when editing
       purchaseDate: date.trim(),
       warrantyMonths: parsedMonths,
       endDate: addMonths(date.trim(), parsedMonths),
@@ -230,6 +237,17 @@ export default function Verify() {
           <Field label={t('verify.model')} value={model} onChangeText={setModel} placeholder={t('common.optional')} />
           <Field label={t('verify.serial')} value={serial} onChangeText={setSerial} placeholder={t('common.optional')} />
           <Field label={t('verify.store')} value={store} onChangeText={setStore} placeholder={t('common.optional')} />
+          <Field
+            label={t('verify.price')}
+            value={price}
+            onChangeText={(v) => {
+              setPrice(v);
+              touch('price');
+            }}
+            placeholder={t('common.optional')}
+            keyboardType="decimal-pad"
+            error={show('price') ? priceError : undefined}
+          />
 
           {tried && !valid ? (
             <Text style={s.formError} accessibilityRole="alert">
