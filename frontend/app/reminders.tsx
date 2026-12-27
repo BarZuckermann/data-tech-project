@@ -8,6 +8,7 @@ import { Button, StatusBadge } from '../src/components/ui';
 import { daysLeft, expiringSoon, formatDate, WarrantyItem } from '../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../src/theme';
 import { t } from '../src/i18n';
+import { goBack } from '../src/lib/nav';
 
 // Screen 5: Expiration Reminders Drawer
 export default function Reminders() {
@@ -17,14 +18,9 @@ export default function Reminders() {
   const within7 = expiring.filter((i) => daysLeft(i) <= 7);
   const within30 = expiring.filter((i) => daysLeft(i) > 7);
 
-  const openItem = (id: string) => {
-    router.back();
-    setTimeout(() => router.push({ pathname: '/item/[id]', params: { id } }), 50);
-  };
-  const openAI = (id: string) => {
-    router.back();
-    setTimeout(() => router.push({ pathname: '/assistant/[id]', params: { id } }), 50);
-  };
+  // Replaces this drawer, so "back" from the next screen returns to home.
+  const openItem = (id: string) => router.replace({ pathname: '/item/[id]', params: { id } });
+  const openAI = (id: string) => router.replace({ pathname: '/assistant/[id]', params: { id } });
 
   const Group = ({ title, list }: { title: string; list: WarrantyItem[] }) =>
     list.length === 0 ? null : (
@@ -55,7 +51,7 @@ export default function Reminders() {
           <Text style={s.title}>{t('rem.title')}</Text>
           <Text style={s.sub}>{t('rem.sub')}</Text>
         </View>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8}>
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
       </View>

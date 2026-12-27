@@ -8,6 +8,7 @@ import { Button } from '../src/components/ui';
 import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
 import { backIcon, t } from '../src/i18n';
+import { goBack } from '../src/lib/nav';
 
 // Screen 3: Scan Preview & Data Verification. Also used to edit an existing item (?id=...).
 export default function Verify() {
@@ -60,7 +61,7 @@ export default function Verify() {
     };
     if (existing) {
       await updateItem(existing.id, data);
-      router.back();
+      goBack(router);
     } else {
       try {
         await addItem(data);
@@ -74,7 +75,7 @@ export default function Verify() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{existing ? t('verify.edit') : hasReceipt ? t('verify.check') : t('verify.manual')}</Text>

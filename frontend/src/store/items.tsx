@@ -34,7 +34,9 @@ function errorText(e: unknown): string {
 export function ItemsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [termsLoaded, setTermsLoaded] = useState(false);
-  const [itemsLoaded, setItemsLoaded] = useState(false);
+  // Whose items are loaded. Compared with the current user, so a sign-in or sign-out never shows
+  // the wrong state for a moment (that remounted the navigator and lost the current screen).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [items, setItems] = useState<WarrantyItem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
   const reload = useCallback(async () => {
     if (!user) {
       setItems([]);
-      setItemsLoaded(true);
+      setLoadedFor(null);
       return;
     }
     try {
@@ -60,12 +62,11 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setItemsLoaded(true);
+      setLoadedFor(user.id);
     }
   }, [user]);
 
   useEffect(() => {
-    setItemsLoaded(false);
     void reload();
   }, [reload]);
 
@@ -113,7 +114,7 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
 
   const getItem = useCallback((id: string | undefined) => items.find((i) => i.id === id), [items]);
 
-  const loaded = termsLoaded && itemsLoaded;
+  const loaded = termsLoaded && (!user || loadedFor === user.id);
   const value = useMemo(
     () => ({ loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem }),
     [loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem],
