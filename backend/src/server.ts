@@ -6,6 +6,7 @@ import { ALLOWED_ORIGINS, NEON_AUTH_BASE_URL, PORT } from './env.js';
 import { sql } from './db.js';
 import { items } from './items.js';
 import { assistant } from './assistant.js';
+import { scan } from './scan.js';
 
 const app = new Hono();
 
@@ -37,6 +38,7 @@ app.get('/api/config', (c) => c.json({ authUrl: NEON_AUTH_BASE_URL }));
 
 app.route('/api/items', items);
 app.route('/api/assistant', assistant);
+app.route('/api/scan', scan);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {

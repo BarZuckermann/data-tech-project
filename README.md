@@ -77,7 +77,7 @@ frontend/  Expo app (web build)  ──HTTPS + sign-in token──▶  backend/ 
 - **Sign-in:** the app signs users in with Neon Auth and sends the user's short-lived JWT to the backend. The backend checks it against Neon Auth's public keys and serves only that user's items.
 - **Database:** Neon project `covered` (`rapid-butterfly-43653498`). Each environment has its own Neon branch: `production` and `dev`.
 - **Migrations:** `backend/db/migrations/*.sql`, applied in order by `npm run migrate`, and automatically before the server starts on every deploy.
-- **No secrets in the app or the repo.** The backend reads `DATABASE_URL` from Railway (or `.env.local` locally, git-ignored) and derives the Neon Auth address from it. The app only knows the backend's URL (`EXPO_PUBLIC_API_URL`).
+- **No secrets in the app or the repo.** The backend reads `DATABASE_URL` (and `GEMINI_API_KEY` for receipt scanning) from Railway (or `.env.local` locally, git-ignored) and derives the Neon Auth address from it. The app only knows the backend's URL (`EXPO_PUBLIC_API_URL`).
 
 ## Environments (Railway)
 
@@ -126,14 +126,15 @@ npx expo start --web
 | `PATCH` | `/api/items/:id` | Update an item (any subset of fields) |
 | `DELETE` | `/api/items/:id` | Delete an item |
 | `POST` | `/api/assistant` | `{ itemId, description, lang, today }` → coverage verdict and claim letter |
+| `POST` | `/api/scan` | `{ image, mimeType? }` (base64 or data URL) → `{ productName, brand, purchaseDate, warrantyMonths }` read by Gemini; `null` where not found |
 
-Every `/api/items` and `/api/assistant` call needs `Authorization: Bearer <Neon Auth JWT>`.
+Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: Bearer <Neon Auth JWT>`.
 
 ### Prototype notes
 
 - **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands Hebrew and answers in Hebrew. Texts live in `frontend/src/i18n/strings.ts`.
 - **Mock AI.** The assistant is a keyword-based stand-in (`backend/src/assistant.ts`). Swap `evaluateClaim` for a model call later.
-- **No OCR yet.** After a scan or upload, the details are typed in by hand ("Fill with sample data" is available for demos).
+- **Receipt scanning (server side).** `POST /api/scan` reads a receipt photo with Gemini; the app does not call it yet, so the details are still typed in by hand ("Fill with sample data" is available for demos).
 - **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `frontend/src/lib/warranty.ts` to use the real date.
 - Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
 
