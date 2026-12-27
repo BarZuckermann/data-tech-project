@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../src/store/items';
 import { Button } from '../src/components/ui';
+import { scanReceipt } from '../src/lib/scan';
 import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
 import { backIcon, t } from '../src/i18n';
@@ -28,6 +29,31 @@ export default function Verify() {
   const [store, setStore] = useState(existing?.store ?? '');
   const [date, setDate] = useState(existing?.purchaseDate ?? toISO(today()));
   const [months, setMonths] = useState(String(existing?.warrantyMonths ?? 24));
+
+  // A new receipt is read by the server (Gemini) and pre-fills the form. Fields the user has
+  // already typed in are kept; the user checks everything before saving.
+  const [scan, setScan] = useState<'scanning' | 'done' | 'failed' | null>(!existing && hasReceipt ? 'scanning' : null);
+  useEffect(() => {
+    if (existing || !receiptUri) return;
+    let cancelled = false;
+    const initialDate = toISO(today());
+    scanReceipt(receiptUri, receiptMime)
+      .then((r) => {
+        if (cancelled) return;
+        if (!r.productName && !r.brand && !r.purchaseDate) return setScan('failed');
+        if (r.productName) setName((v) => v || r.productName!);
+        if (r.brand) setBrand((v) => v || r.brand!);
+        if (r.purchaseDate) setDate((v) => (v === initialDate || !v ? r.purchaseDate! : v));
+        if (r.warrantyMonths) setMonths((v) => (v === '24' || !v ? String(r.warrantyMonths) : v));
+        setScan('done');
+      })
+      .catch(() => !cancelled && setScan('failed'));
+    return () => {
+      cancelled = true;
+    };
+    // Scan once per receipt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receiptUri]);
 
   const parsedDate = parseISO(date);
   const parsedMonths = Number(months);
@@ -104,10 +130,20 @@ export default function Verify() {
             </View>
           ) : null}
 
-          {!existing && hasReceipt ? (
-            <View style={s.chip}>
-              <Ionicons name="information-circle-outline" size={16} color={colors.badge.soon.fg} />
-              <Text style={s.chipText}>{t('verify.noScan')}</Text>
+          {scan ? (
+            <View style={[s.chip, scan === 'done' && { backgroundColor: colors.badge.active.bg }]} accessibilityLiveRegion="polite">
+              {scan === 'scanning' ? (
+                <ActivityIndicator size="small" color={colors.badge.soon.fg} />
+              ) : (
+                <Ionicons
+                  name={scan === 'done' ? 'sparkles-outline' : 'information-circle-outline'}
+                  size={16}
+                  color={scan === 'done' ? colors.badge.active.fg : colors.badge.soon.fg}
+                />
+              )}
+              <Text style={[s.chipText, scan === 'done' && { color: colors.badge.active.fg }]}>
+                {t(scan === 'scanning' ? 'verify.scanning' : scan === 'done' ? 'verify.scanned' : 'verify.scanFailed')}
+              </Text>
             </View>
           ) : null}
 
