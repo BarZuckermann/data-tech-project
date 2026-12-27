@@ -71,6 +71,10 @@ export default function Verify() {
   const [type, setType] = useState<ProductType | null>(null);
   // Errors show once a field has been typed in, or for every field after a save attempt.
   const [tried, setTried] = useState(false);
+  // Locks saving while a request is on its way, so a double tap never saves twice. The ref locks at
+  // once (state only changes on the next render); the state shows the spinner.
+  const savingNow = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const touch = (field: string) => setTouched((v) => (v[field] ? v : { ...v, [field]: true }));
   const show = (field: string) => tried || !!touched[field];
@@ -106,7 +110,7 @@ export default function Verify() {
 
   const save = async (confirmedDuplicate = false) => {
     setTried(true);
-    if (!valid) return;
+    if (!valid || savingNow.current) return;
     // Same product name and purchase date as an item already in the vault: ask before saving twice.
     if (!confirmedDuplicate) {
       const same = items.find(
@@ -127,6 +131,8 @@ export default function Verify() {
       receiptUri,
       receiptMime,
     };
+    savingNow.current = true;
+    setSaving(true);
     if (existing) {
       await updateItem(existing.id, data);
       goBack(router);
@@ -138,6 +144,8 @@ export default function Verify() {
         router.dismissTo('/home');
       } catch {
         // The store keeps the error and the home screen shows it; stay here so nothing is lost.
+        savingNow.current = false;
+        setSaving(false);
       }
     }
   };
@@ -268,7 +276,11 @@ export default function Verify() {
               {t('verify.fixErrors')}
             </Text>
           ) : null}
-          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={() => void save()} style={{ marginTop: 8 }} />
+          {saving ? (
+            <ActivityIndicator color={colors.primary} style={{ minHeight: 48, marginTop: 8 }} />
+          ) : (
+            <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={() => void save()} style={{ marginTop: 8 }} />
+          )}
           {!existing ? (
             <Pressable onPress={fillSample} accessibilityRole="button" style={s.link}>
               <Text style={s.linkText}>{t('verify.sample')}</Text>
