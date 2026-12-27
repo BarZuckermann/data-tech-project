@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../src/store/items';
 import { Button } from '../src/components/ui';
+import { scanReceipt } from '../src/lib/scan';
 import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
 import { backIcon, t } from '../src/i18n';
+import { goBack } from '../src/lib/nav';
 
 // Screen 3: Scan Preview & Data Verification. Also used to edit an existing item (?id=...).
 export default function Verify() {
@@ -29,10 +31,57 @@ export default function Verify() {
   const [date, setDate] = useState(existing?.purchaseDate ?? toISO(today()));
   const [months, setMonths] = useState(String(existing?.warrantyMonths ?? 24));
 
+  // A new receipt is read by the server (Gemini) and pre-fills the form. Fields the user has
+  // already typed in are kept; the user checks everything before saving.
+  const [askWarranty, setAskWarranty] = useState(false);
+  const monthsInput = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [scan, setScan] = useState<'scanning' | 'done' | 'failed' | null>(!existing && hasReceipt ? 'scanning' : null);
+  useEffect(() => {
+    if (existing || !receiptUri) return;
+    let cancelled = false;
+    const initialDate = toISO(today());
+    scanReceipt(receiptUri, receiptMime)
+      .then((r) => {
+        if (cancelled) return;
+        if (!r.productName && !r.brand && !r.purchaseDate) return setScan('failed');
+        if (r.productName) setName((v) => v || r.productName!);
+        if (r.brand) setBrand((v) => v || r.brand!);
+        if (r.purchaseDate) setDate((v) => (v === initialDate || !v ? r.purchaseDate! : v));
+        if (r.warrantyMonths) setMonths((v) => (v === '24' || !v ? String(r.warrantyMonths) : v));
+        else setAskWarranty(true); // not on the receipt: let the user choose
+        setScan('done');
+      })
+      .catch(() => !cancelled && setScan('failed'));
+    return () => {
+      cancelled = true;
+    };
+    // Scan once per receipt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receiptUri]);
+
+  const [type, setType] = useState<ProductType | null>(null);
+  // Errors show once a field has been typed in, or for every field after a save attempt.
+  const [tried, setTried] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const touch = (field: string) => setTouched((v) => (v[field] ? v : { ...v, [field]: true }));
+  const show = (field: string) => tried || !!touched[field];
+
   const parsedDate = parseISO(date);
   const parsedMonths = Number(months);
   const monthsOk = Number.isInteger(parsedMonths) && parsedMonths > 0 && parsedMonths <= 240;
-  const valid = name.trim().length > 0 && brand.trim().length > 0 && !!parsedDate && monthsOk;
+  // "Future" uses the real date, not the demo clock, so a receipt from this week is accepted.
+  const isFuture = !!parsedDate && parsedDate.getTime() > realToday().getTime();
+
+  const nameError = !name.trim() ? t('verify.nameErr') : undefined;
+  const brandError = !brand.trim() ? t('verify.brandErr') : undefined;
+  const dateError = !parsedDate ? t('verify.dateErr') : isFuture ? t('verify.dateFuture') : undefined;
+  const monthsError = !months.trim() ? t('verify.monthsRequired') : !monthsOk ? t('verify.monthsErr') : undefined;
+  const valid = !nameError && !brandError && !dateError && !monthsError;
+
+  const pickType = (next: ProductType) => {
+    setType(next);
+    setMonths(String(SUGGESTED_MONTHS[next]));
+  };
 
   const fillSample = () => {
     setName('Dyson V15 Detect Vacuum');
@@ -45,6 +94,7 @@ export default function Verify() {
   };
 
   const save = async () => {
+    setTried(true);
     if (!valid) return;
     const data = {
       name: name.trim(),
@@ -60,7 +110,7 @@ export default function Verify() {
     };
     if (existing) {
       await updateItem(existing.id, data);
-      router.back();
+      goBack(router);
     } else {
       try {
         await addItem(data);
@@ -74,7 +124,7 @@ export default function Verify() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{existing ? t('verify.edit') : hasReceipt ? t('verify.check') : t('verify.manual')}</Text>
@@ -104,36 +154,89 @@ export default function Verify() {
             </View>
           ) : null}
 
-          {!existing && hasReceipt ? (
-            <View style={s.chip}>
-              <Ionicons name="information-circle-outline" size={16} color={colors.badge.soon.fg} />
-              <Text style={s.chipText}>{t('verify.noScan')}</Text>
+          {scan ? (
+            <View style={[s.chip, scan === 'done' && { backgroundColor: colors.badge.active.bg }]} accessibilityLiveRegion="polite">
+              {scan === 'scanning' ? (
+                <ActivityIndicator size="small" color={colors.badge.soon.fg} />
+              ) : (
+                <Ionicons
+                  name={scan === 'done' ? 'sparkles-outline' : 'information-circle-outline'}
+                  size={16}
+                  color={scan === 'done' ? colors.badge.active.fg : colors.badge.soon.fg}
+                />
+              )}
+              <Text style={[s.chipText, scan === 'done' && { color: colors.badge.active.fg }]}>
+                {t(scan === 'scanning' ? 'verify.scanning' : scan === 'done' ? 'verify.scanned' : 'verify.scanFailed')}
+              </Text>
             </View>
           ) : null}
 
-          <Field label={t('verify.name')} value={name} onChangeText={setName} placeholder={t('verify.namePh')} />
-          <Field label={t('verify.brand')} value={brand} onChangeText={setBrand} placeholder={t('verify.brandPh')} />
+          <Field
+            label={t('verify.name')}
+            value={name}
+            onChangeText={setName}
+            onBlur={() => touch('name')}
+            placeholder={t('verify.namePh')}
+            error={show('name') ? nameError : undefined}
+          />
+          <Field
+            label={t('verify.brand')}
+            value={brand}
+            onChangeText={setBrand}
+            onBlur={() => touch('brand')}
+            placeholder={t('verify.brandPh')}
+            error={show('brand') ? brandError : undefined}
+          />
           <Field
             label={t('verify.date')}
             value={date}
-            onChangeText={setDate}
+            onChangeText={(v) => {
+              setDate(v);
+              touch('date');
+            }}
             placeholder="2024-12-02"
-            error={date.length > 0 && !parsedDate ? t('verify.dateErr') : undefined}
+            error={show('date') || isFuture ? dateError : undefined}
             keyboardType="numbers-and-punctuation"
           />
+
+          <Text style={s.label}>{t('verify.type')}</Text>
+          <View style={s.types}>
+            {PRODUCT_TYPES.map((p) => (
+              <Pressable
+                key={p}
+                onPress={() => pickType(p)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: type === p }}
+                style={[s.type, type === p && s.typeOn]}
+              >
+                <Text style={[s.typeText, type === p && s.typeTextOn]}>{t(`verify.type.${p}`)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {type ? <Text style={s.hint}>{t('verify.typeHint', { n: SUGGESTED_MONTHS[type] })}</Text> : null}
+
           <Field
             label={t('verify.months')}
             value={months}
-            onChangeText={setMonths}
+            onChangeText={(v) => {
+              setMonths(v);
+              touch('months');
+            }}
             placeholder="24"
             keyboardType="number-pad"
-            error={months.length > 0 && !monthsOk ? t('verify.monthsErr') : undefined}
+            inputRef={monthsInput}
+            error={show('months') ? monthsError : undefined}
           />
           <Field label={t('verify.model')} value={model} onChangeText={setModel} placeholder={t('common.optional')} />
           <Field label={t('verify.serial')} value={serial} onChangeText={setSerial} placeholder={t('common.optional')} />
           <Field label={t('verify.store')} value={store} onChangeText={setStore} placeholder={t('common.optional')} />
 
-          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
+          {tried && !valid ? (
+            <Text style={s.formError} accessibilityRole="alert">
+              {t('verify.fixErrors')}
+            </Text>
+          ) : null}
+          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} style={{ marginTop: 8 }} />
           {!existing ? (
             <Pressable onPress={fillSample} accessibilityRole="button" style={s.link}>
               <Text style={s.linkText}>{t('verify.sample')}</Text>
@@ -146,19 +249,70 @@ export default function Verify() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal visible={askWarranty} transparent animationType="fade" onRequestClose={() => setAskWarranty(false)}>
+        <View style={s.scrim}>
+          <View style={s.dialog} accessibilityRole="alert">
+            <Text style={s.dialogTitle}>{t('verify.noWarranty.title')}</Text>
+            <Text style={s.dialogBody}>{t('verify.noWarranty.body')}</Text>
+            <Button
+              label={t('verify.noWarranty.default')}
+              onPress={() => {
+                setMonths('12');
+                setAskWarranty(false);
+              }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              style={s.dialogOption}
+              onPress={() => {
+                setMonths('');
+                setAskWarranty(false);
+                setTimeout(() => monthsInput.current?.focus(), 50);
+              }}
+            >
+              <Text style={s.dialogOptionText}>{t('verify.noWarranty.manual')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={s.dialogOption}
+              onPress={() => {
+                setMonths('');
+                setAskWarranty(false);
+              }}
+            >
+              <Text style={s.dialogOptionText}>{t('verify.noWarranty.empty')}</Text>
+            </Pressable>
+            <Text style={s.dialogNote}>{t('verify.noWarranty.note')}</Text>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
+}
+
+// Common warranty lengths in Israel, offered as a starting point. The user can always change them.
+const PRODUCT_TYPES = ['phone', 'computer', 'tv', 'large', 'small', 'other'] as const;
+type ProductType = (typeof PRODUCT_TYPES)[number];
+const SUGGESTED_MONTHS: Record<ProductType, number> = { phone: 12, computer: 12, tv: 36, large: 36, small: 12, other: 12 };
+
+/** The real date on this device (the warranty demo clock stays pinned). */
+function realToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 function Field({
   label,
   error,
+  inputRef,
   ...props
-}: { label: string; error?: string } & React.ComponentProps<typeof TextInput>) {
+}: { label: string; error?: string; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> } & React.ComponentProps<typeof TextInput>) {
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput
+        ref={inputRef}
         {...props}
         accessibilityLabel={label}
         placeholderTextColor="#A5ACA8"
@@ -207,5 +361,34 @@ const s = StyleSheet.create({
   },
   error: { fontFamily: fonts.body, fontSize: 12, color: colors.badge.urgent.fg, marginTop: 4 },
   link: { alignItems: 'center', paddingVertical: 12 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  type: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  typeOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  typeText: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
+  typeTextOn: { color: '#FFFFFF' },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, marginBottom: 10 },
+  formError: { fontFamily: fonts.semi, fontSize: 13, color: colors.badge.urgent.fg, textAlign: 'center', marginTop: 4 },
+  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dialog: { backgroundColor: colors.canvas, borderRadius: 20, padding: 22, width: '100%', maxWidth: 400 },
+  dialogTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text, marginBottom: 6 },
+  dialogBody: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginBottom: 16 },
+  dialogOption: {
+    alignItems: 'center',
+    paddingVertical: 13,
+    marginTop: 10,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  dialogOptionText: { fontFamily: fonts.semi, fontSize: 15, color: colors.primary },
+  dialogNote: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 12 },
   linkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
 });

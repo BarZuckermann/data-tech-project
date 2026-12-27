@@ -12,6 +12,7 @@ import { getLang } from '../../src/i18n';
 import { daysLeft, formatDate, today, toISO } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, t } from '../../src/i18n';
+import { goBack } from '../../src/lib/nav';
 
 /** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
 const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' });
@@ -19,6 +20,9 @@ const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr
 type Message =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'ai'; text?: string; result?: ClaimResult };
+
+/** A message as the backend keeps it (backend/src/messages.ts). */
+type SavedMessage = { role: 'user'; text: string } | { role: 'ai'; result: ClaimResult };
 
 /** Common faults offered as one-tap messages. The texts must match the keywords in backend/src/assistant.ts. */
 const QUICK_REPLIES = ['ai.quick.noPower', 'ai.quick.dropped', 'ai.quick.water', 'ai.quick.noise', 'ai.quick.crackedScreen'] as const;
@@ -36,6 +40,23 @@ export default function Assistant() {
   const [messages, setMessages] = useState<Message[]>([
     { id: 0, role: 'ai', text: t('ai.greeting') },
   ]);
+
+  // Load the item's earlier conversation. Saving waits for it, so a new message is never shown twice.
+  const itemId = item?.id;
+  const historyLoaded = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    if (!itemId) return;
+    let active = true;
+    historyLoaded.current = api<SavedMessage[]>(`/api/items/${itemId}/messages`)
+      .then((saved) => {
+        // Negative ids keep them apart from the messages of this visit. The greeting stays first.
+        if (active) setMessages((m) => [m[0], ...saved.map((msg, i) => ({ ...msg, id: i - saved.length })), ...m.slice(1)]);
+      })
+      .catch(() => {}); // The chat also works without its history.
+    return () => {
+      active = false;
+    };
+  }, [itemId]);
 
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
@@ -61,7 +82,12 @@ export default function Assistant() {
       method: 'POST',
       body: { itemId: item.id, description: text, lang: getLang(), today: toISO(today()) },
     })
-      .then((result) => setMessages((m) => [...m, { id: m.length, role: 'ai', result }]))
+      .then((result) => {
+        setMessages((m) => [...m, { id: m.length, role: 'ai', result }]);
+        void historyLoaded.current
+          .then(() => api(`/api/items/${item.id}/messages`, { method: 'POST', body: { text, result } }))
+          .catch(() => {}); // Not saved: the answer is still on the screen.
+      })
       .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', text: t('db.error') }]))
       .finally(() => setThinking(false));
   };
@@ -75,7 +101,7 @@ export default function Assistant() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{t('ai.title')}</Text>
@@ -161,9 +187,12 @@ function ResultCards({ result }: { result: ClaimResult }) {
   const [letter, setLetter] = useState(result.letter ?? '');
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const copy = async () => {
-    await Clipboard.setStringAsync(letter);
+    const ok = await Clipboard.setStringAsync(letter).catch(() => false);
+    setCopyFailed(!ok);
+    if (!ok) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -196,6 +225,7 @@ function ResultCards({ result }: { result: ClaimResult }) {
               <Text style={s.editLinkText}>{editing ? t('ai.done') : t('ai.editDraft')}</Text>
             </Pressable>
           </View>
+          {copyFailed ? <Text style={s.copyFailed} accessibilityRole="alert">{t('ai.copyFailed')}</Text> : null}
           <Disclaimer text={disclaimer(result.lang)} style={{ marginTop: 10 }} />
         </View>
       ) : null}
@@ -233,6 +263,7 @@ const s = StyleSheet.create({
   letter: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12 },
   letterInput: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12, minHeight: 220, textAlignVertical: 'top' },
   letterActions: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 14 },
+  copyFailed: { fontFamily: fonts.body, fontSize: 13, color: colors.badge.expired.fg, marginTop: 10 },
   editLink: { paddingHorizontal: 6, paddingVertical: 10 },
   editLinkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
   quickReplies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
