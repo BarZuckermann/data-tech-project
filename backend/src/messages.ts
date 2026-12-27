@@ -55,6 +55,18 @@ export async function listFaults(userId: string, itemId: string): Promise<Fault[
   return rows.map((r, i) => ({ conversation: r.conversation, number: i + 1, createdAt: r.created_at, text: r.question ?? '' }));
 }
 
+/** The last few questions of one conversation with the assistant's explanations, oldest first. */
+export async function listTurns(userId: string, itemId: string, conversation: number): Promise<{ question: string; answer: string }[]> {
+  const rows = (await sql.query(
+    `SELECT question, answer FROM (
+       SELECT id, role, result->>'explanation' AS answer, lag(text) OVER (ORDER BY id) AS question
+       FROM chat_messages WHERE item_id = $1 AND user_id = $2 AND conversation = $3
+     ) t WHERE role = 'ai' AND question IS NOT NULL ORDER BY id DESC LIMIT 4`,
+    [itemId, userId, conversation],
+  )) as { question: string; answer: string }[];
+  return rows.reverse();
+}
+
 /**
  * The conversation a new message belongs to. The app asks for the latest one or the next one (a new
  * fault); without a valid number, a long quiet period decides.

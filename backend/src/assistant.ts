@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
 import { requireUser, type AuthEnv } from './auth.js';
 import { getItem, type Item } from './items.js';
-import { listFaults, pickConversation, type Fault } from './messages.js';
+import { listFaults, listTurns, pickConversation, type Fault } from './messages.js';
+import { judge } from './gemini.js';
 
-// The warranty assistant. PROTOTYPE: a keyword-based stand-in for the real AI, now on the server
-// so the app holds no claim logic. Replace `evaluateClaim` with a call to a model later.
-// It understands English and Hebrew, whichever the app is set to, and always answers in the
-// language chosen in the app.
+// The warranty assistant. Gemini judges each problem (gemini.ts). `evaluateClaim`, based on keywords,
+// answers instead when Gemini is not set up or fails, and always for expired warranties.
+// Both understand English and Hebrew, whichever the app is set to, and always answer in the
+// language chosen in the app. The claim letter is written here, from the item's details.
 
 export type Lang = 'en' | 'he';
 
@@ -277,6 +278,12 @@ export function signLetter(letter: string, name: string | undefined, lang: Lang)
   return `${letter}\n${name?.trim() || (lang === 'he' ? '[השם שלך]' : '[Your name]')}`;
 }
 
+const TITLES: Record<Verdict, Record<Lang, string>> = {
+  covered: { he: 'כנראה מכוסה', en: 'Likely covered' },
+  unclear: { he: 'אין מספיק פרטים', en: 'Not enough detail' },
+  not_covered: { he: 'כנראה לא מכוסה', en: 'Likely not covered' },
+};
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const assistant = new Hono<AuthEnv>();
@@ -293,14 +300,27 @@ assistant.post('/', async (c) => {
   const lang: Lang = body.lang === 'he' ? 'he' : 'en';
   // The app sends its own "today": the date on the user's device, which can differ from the server's (UTC).
   const today = typeof body.today === 'string' && ISO_DATE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
-  const result = evaluateClaim(item, description, lang, today);
+  const conversation = await pickConversation(user.id, item.id, body.conversation);
+  let result: ClaimResult | undefined;
+  let problem = description; // what the letter says is wrong
+  if (daysLeft(item, today) >= 0) {
+    const earlier = await listTurns(user.id, item.id, conversation);
+    const judged = await judge(item, description, lang, earlier);
+    if (judged) {
+      const { verdict, explanation } = judged;
+      // A follow-up such as "since yesterday" says little alone: use the summary of the conversation.
+      if (earlier.length > 0 && judged.problem) problem = judged.problem;
+      result = { lang, verdict, title: TITLES[verdict][lang], explanation };
+      if (verdict === 'covered') result.letter = buildClaimLetter(item, problem, lang);
+    }
+  }
+  result ??= evaluateClaim(item, description, lang, today);
   if (result.letter) {
     result.letter = signLetter(result.letter, user.name, result.lang);
     // A fault in an earlier conversation: offer a second letter that mentions it.
-    const conversation = await pickConversation(user.id, item.id, body.conversation);
     const last = (await listFaults(user.id, item.id)).filter((f) => f.conversation < conversation).at(-1);
     if (last) {
-      const letter = buildClaimLetter(item, description, lang, faultHistory(last, lang, body.timeZone));
+      const letter = buildClaimLetter(item, problem, lang, faultHistory(last, lang, body.timeZone));
       result.letterRepeat = signLetter(letter, user.name, lang);
       result.faultNumber = last.number + 1;
     }

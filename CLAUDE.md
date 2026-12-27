@@ -27,7 +27,7 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 - Database changes go in a new `backend/db/migrations/NNN_name.sql`; never edit one that has shipped.
 
 - Run locally: see README → Running locally (backend on port 3000, then `npx expo start --web` in `frontend/`). Typecheck with `npm run typecheck` in the folder you changed.
-- Items and chats are stored per user in Neon through the backend. Receipt scanning calls Gemini from the backend (`backend/src/scan.ts`); the assistant is still keyword-based (`backend/src/assistant.ts`).
+- Items and chats are stored per user in Neon through the backend. Receipt scanning calls Gemini from the backend (`backend/src/scan.ts`); the assistant asks Gemini too (`backend/src/gemini.ts`) and falls back to keywords (`backend/src/assistant.ts`).
 - Secrets live only in Railway variables and in git-ignored `backend/.env.local` (`DATABASE_URL`, `GEMINI_API_KEY`). Never put a key in the code or in a commit.
 - "Today" is the real date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample data in `backend/src/seed.ts` has fixed dates; the Stitch screens show it as of Nov 14, 2026. Keep the seed data consistent with the Stitch sample data below.
 - Design tokens live in `frontend/src/theme.ts`; keep them in sync with the Stitch design system.
