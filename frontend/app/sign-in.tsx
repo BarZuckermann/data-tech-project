@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Logo } from '../src/components/Logo';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
@@ -30,6 +30,7 @@ export default function SignIn() {
   const { lang } = useLang(); // re-render in the new language when it changes
   const { user, signIn, signUp } = useAuth();
   const { accepted } = useItems();
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>('signIn');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -156,6 +157,12 @@ export default function SignIn() {
               </View>
             </Field>
 
+            {!isSignUp ? (
+              <Pressable onPress={() => router.push({ pathname: '/reset-password', params: { email: email.trim() } })} accessibilityRole="button" hitSlop={6} style={s.forgot}>
+                <Text style={s.switchLink}>{t('auth.forgot')}</Text>
+              </Pressable>
+            ) : null}
+
             {error ? (
               <View style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
                 <Ionicons name="alert-circle-outline" size={18} color={colors.badge.expired.fg} />
@@ -242,6 +249,7 @@ const s = StyleSheet.create({
   },
   errorText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.badge.expired.fg, marginInlineStart: 8 },
   busy: { minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  forgot: { alignSelf: 'flex-start', marginTop: -4, marginBottom: 14 },
   switch: { alignItems: 'center', paddingVertical: 16, marginTop: 8 },
   switchText: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
   switchLink: { fontFamily: fonts.semi, color: colors.primary },

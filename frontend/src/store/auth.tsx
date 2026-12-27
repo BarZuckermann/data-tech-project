@@ -11,10 +11,29 @@ type AuthState = {
   user: AuthUser | null;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<string | null>;
+  /** Emails a code for setting a new password. */
+  sendResetCode: (email: string) => Promise<string | null>;
+  /** Sets a new password with the emailed code, then signs in. */
+  resetPassword: (email: string, code: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
 const Ctx = createContext<AuthState | null>(null);
+
+type Answer = Promise<{ error?: unknown } | null>;
+/** The email-code methods of Neon Auth. They exist on the client but not in its default type. */
+type EmailOtp = {
+  sendVerificationOtp: (body: { email: string; type: 'forget-password' }) => Answer;
+  resetPassword: (body: { email: string; otp: string; password: string }) => Answer;
+};
+
+/** The message for a failed email-code request. */
+function otpMessage(error: unknown, fallback: string): string {
+  const e = error as { code?: string; status?: number } | null;
+  const code = e?.code?.toUpperCase() ?? '';
+  if (code.includes('TOO_MANY') || e?.status === 429) return t('reset.err.tooMany');
+  return e?.status || e?.code ? fallback : t('auth.err.network'); // no status: the request never got an answer
+}
 
 type SessionData = { user?: { id?: string; email?: string; name?: string }; session?: { token?: string } } | null;
 
@@ -95,6 +114,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [refresh],
   );
 
+  const sendResetCode: AuthState['sendResetCode'] = useCallback(async (email) => {
+    try {
+      const { auth } = await getAuth();
+      const otp = (auth as unknown as { emailOtp: EmailOtp }).emailOtp;
+      const res = await otp.sendVerificationOtp({ email: email.trim(), type: 'forget-password' });
+      return res?.error ? otpMessage(res.error, t('reset.err.send')) : null;
+    } catch (e) {
+      return otpMessage(e, t('reset.err.send'));
+    }
+  }, []);
+
+  const resetPassword: AuthState['resetPassword'] = useCallback(
+    async (email, code, password) => {
+      try {
+        const { auth } = await getAuth();
+        const otp = (auth as unknown as { emailOtp: EmailOtp }).emailOtp;
+        const res = await otp.resetPassword({ email: email.trim(), otp: code.trim(), password });
+        if (res?.error) return otpMessage(res.error, t('reset.err.code'));
+      } catch (e) {
+        return otpMessage(e, t('reset.err.code'));
+      }
+      return signIn(email, password);
+    },
+    [signIn],
+  );
+
   const signOut = useCallback(async () => {
     try {
       const { auth } = await getAuth();
@@ -104,7 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ checking, user, signIn, signUp, signOut }), [checking, user, signIn, signUp, signOut]);
+  const value = useMemo(() => ({ checking, user, signIn, signUp, sendResetCode, resetPassword, signOut }), [checking, user, signIn, signUp, sendResetCode, resetPassword, signOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
