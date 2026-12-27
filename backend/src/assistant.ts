@@ -170,18 +170,21 @@ export function evaluateClaim(item: Item, description: string, lang: Lang, today
   }
 
   if (includesAny(text, DEFECTS_EN) || includesAny(text, DEFECTS_HE)) {
+    const end = formatDate(item.endDate, lang);
     const leftText = he
-      ? left === 1
-        ? 'נותר יום אחד'
-        : `נותרו ${left} ימים`
-      : `${left} day${left === 1 ? '' : 's'} left`;
+      ? left === 0
+        ? 'האחריות מסתיימת היום'
+        : `${left === 1 ? 'נותר יום אחד' : `נותרו ${left} ימים`}, עד ${end}`
+      : left === 0
+        ? 'the warranty ends today'
+        : `${left} day${left === 1 ? '' : 's'} left, ending ${end}`;
     return {
       lang,
       verdict: 'covered',
       title: he ? 'כנראה מכוסה' : 'Likely covered',
       explanation: he
-        ? `מה שתיארת נשמע כמו פגם ייצור או תקלה בתפקוד, והאחריות שלך עדיין בתוקף (${leftText}, עד ${formatDate(item.endDate, lang)}). פגמים כאלה מכוסים בדרך כלל. כדאי לשלוח את התביעה בקרוב, לפני שהאחריות מסתיימת.`
-        : `What you describe sounds like a manufacturing or performance defect, and your warranty is still active (${leftText}, ending ${formatDate(item.endDate, lang)}). Defects like this are normally covered. Send the claim soon, before the warranty ends.`,
+        ? `מה שתיארת נשמע כמו פגם ייצור או תקלה בתפקוד, והאחריות שלך עדיין בתוקף (${leftText}). פגמים כאלה מכוסים בדרך כלל. כדאי לשלוח את התביעה בקרוב, לפני שהאחריות מסתיימת.`
+        : `What you describe sounds like a manufacturing or performance defect, and your warranty is still active (${leftText}). Defects like this are normally covered. Send the claim soon, before the warranty ends.`,
       letter: buildClaimLetter(item, description.trim(), lang),
     };
   }
