@@ -115,6 +115,8 @@ npm install
 npx expo start --web
 ```
 
+**Tests:** `npm test` in `backend/` checks the assistant's keyword answers and the claim letter, in Hebrew and English. It needs no database or keys.
+
 ### API
 
 | Method | Path | |
