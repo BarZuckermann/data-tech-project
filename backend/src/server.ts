@@ -8,6 +8,7 @@ import { items } from './items.js';
 import { messages } from './messages.js';
 import { assistant } from './assistant.js';
 import { scan } from './scan.js';
+import { settings, startReminders } from './reminders.js';
 
 const app = new Hono();
 
@@ -41,6 +42,7 @@ app.route('/api/items', items);
 app.route('/api/items', messages);
 app.route('/api/assistant', assistant);
 app.route('/api/scan', scan);
+app.route('/api/settings', settings);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {
@@ -50,4 +52,5 @@ app.onError((err, c) => {
 
 serve({ fetch: app.fetch, port: PORT, hostname: '0.0.0.0' }, (info) => {
   console.log(`Covered AI API listening on port ${info.port}`);
+  startReminders();
 });

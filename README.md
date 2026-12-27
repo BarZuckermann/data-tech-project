@@ -122,6 +122,7 @@ npx expo start --web
 | `GET` | `/health` | Railway health check; also checks the database |
 | `GET` | `/api/config` | Public: the Neon Auth URL for this environment |
 | `GET` | `/api/items` | The user's items (a new account gets the sample items once) |
+| `GET` / `PATCH` | `/api/settings` | Reminder emails on or off, and their language |
 | `POST` | `/api/items` | Add an item |
 | `PATCH` | `/api/items/:id` | Update an item (any subset of fields) |
 | `DELETE` | `/api/items/:id` | Delete an item, with its chat |
@@ -139,7 +140,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 - **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos). When the receipt states no warranty period, a dialog offers the 12-month default, typing it in, or leaving it empty for now.
 - **Add-item form.** Clear errors for an empty name or brand, a bad or future purchase date, and a missing warranty. Product-type chips (phone, computer, TV, large or small appliance, other) suggest a warranty length.
 - **Real date.** "Today" is the date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample items have fixed dates, so their days left differ from the Stitch screens, which show Nov 14, 2026.
-- Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
+- Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web. Users can also turn on **reminder emails** on the Reminders screen (`backend/src/reminders.ts`, sent with Brevo). They need `BREVO_API_KEY` and `REMINDER_FROM_EMAIL` (a sender verified in Brevo) on the backend in Railway; without them the switch is hidden and nothing is sent.
 
 ### Code map
 
