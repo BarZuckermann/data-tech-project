@@ -10,6 +10,12 @@ export type ClaimResult = {
   title: string;
   explanation: string;
   letter?: string;
+  /** The same letter with a line about the item's earlier fault. The app asks the user which one to use. */
+  letterRepeat?: string;
+  /** Which fault of the item this is (2, 3…). Set together with letterRepeat. */
+  faultNumber?: number;
+  /** The user's choice, once made. letterRepeat is then gone and `letter` is the chosen one. */
+  mentionRepeat?: boolean;
   /** Language of the answer and the letter. */
   lang: Lang;
 };

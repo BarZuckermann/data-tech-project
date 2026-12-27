@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { requireUser, type AuthEnv } from './auth.js';
 import { getItem, type Item } from './items.js';
+import { listFaults, pickConversation, type Fault } from './messages.js';
 
 // The warranty assistant. PROTOTYPE: a keyword-based stand-in for the real AI, now on the server
 // so the app holds no claim logic. Replace `evaluateClaim` with a call to a model later.
@@ -31,6 +32,12 @@ export type ClaimResult = {
   title: string;
   explanation: string;
   letter?: string;
+  /** The same letter with a line about the item's earlier fault. The app asks the user which one to use. */
+  letterRepeat?: string;
+  /** Which fault of the item this is (2, 3…). Set together with letterRepeat. */
+  faultNumber?: number;
+  /** The user's choice, once made. letterRepeat is then gone and `letter` is the chosen one. */
+  mentionRepeat?: boolean;
   /** Language of the answer and the letter. */
   lang: Lang;
 };
@@ -188,7 +195,8 @@ export function evaluateClaim(item: Item, description: string, lang: Lang, today
   };
 }
 
-export function buildClaimLetter(item: Item, problem: string, lang: Lang): string {
+/** `history` is an optional line about an earlier fault (see faultHistory). */
+export function buildClaimLetter(item: Item, problem: string, lang: Lang, history: string | null = null): string {
   const recipient = [item.brand, item.store].filter(Boolean).join(' / ');
   const lines: (string | null)[] =
     lang === 'he'
@@ -212,6 +220,7 @@ export function buildClaimLetter(item: Item, problem: string, lang: Lang): strin
           'תיאור התקלה:',
           problem,
           '',
+          ...(history ? [history, ''] : []),
           'אבקש לאשר את הפנייה ולעדכן אותי בשלבים הבאים לתיקון או להחלפה בהתאם לתנאי האחריות. אשמח לצרף את הקבלה המקורית לפי הצורך.',
           '',
           'בתודה,',
@@ -236,11 +245,31 @@ export function buildClaimLetter(item: Item, problem: string, lang: Lang): strin
           'Description of the problem:',
           problem,
           '',
+          ...(history ? [history, ''] : []),
           'I kindly ask that you confirm the claim and let me know the next steps for repair or replacement under the terms of the warranty. I can provide the original receipt on request.',
           '',
           'Thank you,',
         ];
   return lines.filter((l) => l !== null).join('\n');
+}
+
+/** The date of a moment (ISO, UTC) where the user is, as YYYY-MM-DD. */
+function dateIn(moment: string, timeZone: unknown): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: String(timeZone) }).format(new Date(moment));
+  } catch {
+    return moment.slice(0, 10); // unknown time zone
+  }
+}
+
+/** The letter's line about the item's latest earlier fault. */
+export function faultHistory(last: Fault, lang: Lang, timeZone?: unknown): string {
+  const date = formatDate(dateIn(last.createdAt, timeZone), lang);
+  const text = last.text.replace(/\s+/g, ' ').trim();
+  const problem = text.length > 120 ? `${text.slice(0, 119).trimEnd()}…` : text;
+  return lang === 'he'
+    ? `זו תקלה מספר ${last.number + 1} במוצר הזה. התקלה הקודמת: ${date}, "${problem}".`
+    : `This is issue number ${last.number + 1} with this product. Previous issue: ${date}, "${problem}".`;
 }
 
 /** Ends the letter with the user's name, or with a placeholder to fill in when the account has none. */
@@ -253,7 +282,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const assistant = new Hono<AuthEnv>();
 assistant.use('*', requireUser);
 
-// POST /api/assistant { itemId, description, lang?: 'en' | 'he', today?: 'YYYY-MM-DD' }
+// POST /api/assistant { itemId, description, lang?: 'en' | 'he', today?: 'YYYY-MM-DD', timeZone?, conversation? }
 assistant.post('/', async (c) => {
   const user = c.get('user');
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -265,6 +294,16 @@ assistant.post('/', async (c) => {
   // The app sends its own "today": the date on the user's device, which can differ from the server's (UTC).
   const today = typeof body.today === 'string' && ISO_DATE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const result = evaluateClaim(item, description, lang, today);
-  if (result.letter) result.letter = signLetter(result.letter, user.name, result.lang);
+  if (result.letter) {
+    result.letter = signLetter(result.letter, user.name, result.lang);
+    // A fault in an earlier conversation: offer a second letter that mentions it.
+    const conversation = await pickConversation(user.id, item.id, body.conversation);
+    const last = (await listFaults(user.id, item.id)).filter((f) => f.conversation < conversation).at(-1);
+    if (last) {
+      const letter = buildClaimLetter(item, description, lang, faultHistory(last, lang, body.timeZone));
+      result.letterRepeat = signLetter(letter, user.name, lang);
+      result.faultNumber = last.number + 1;
+    }
+  }
   return c.json(result);
 });
