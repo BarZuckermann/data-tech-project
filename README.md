@@ -129,6 +129,7 @@ npx expo start --web
 | `GET` | `/api/items/:id/messages` | The item's saved assistant chat (latest 100 messages), with each message's conversation and fault |
 | `POST` | `/api/items/:id/messages` | `{ text, result, conversation }` → save a question and its answer |
 | `PATCH` | `/api/items/:id/messages/:messageId` | `{ mentionRepeat }` → whether the letter mentions the earlier fault |
+| `DELETE` | `/api/account` | Delete the signed-in user and all of their data |
 | `POST` | `/api/assistant` | `{ itemId, description, lang, today }` → coverage verdict and claim letter |
 | `POST` | `/api/scan` | `{ image, mimeType? }` (base64 or data URL) → `{ productName, brand, purchaseDate, warrantyMonths }` read by Gemini; `null` where not found |
 

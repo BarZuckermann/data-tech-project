@@ -25,6 +25,7 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="privacy" />
       {/* Signed-out users only reach the terms gate and the sign-in screen. */}
       <Stack.Protected guard={!user}>
         <Stack.Screen name="sign-in" />
@@ -32,6 +33,7 @@ function Routes() {
       </Stack.Protected>
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="home" />
+        <Stack.Screen name="account" />
         <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
         <Stack.Screen name="verify" />
         <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
