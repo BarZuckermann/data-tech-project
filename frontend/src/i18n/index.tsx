@@ -81,13 +81,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(() => ({ lang: lang ?? 'en', setLang, toggle }), [lang, setLang, toggle]);
 
   if (!lang) return null;
-  // Remount the screens on a language change so every text, date and icon re-renders.
+  // Every screen calls useLang(), so it re-renders in the new language and keeps its state
+  // (typed text, an open chat). A new screen that shows text must call it too.
   // On the web, react-native-web reads the direction from a `dir` on an ancestor View,
   // which also flips logical styles such as marginInlineEnd. Native uses I18nManager.
   const dirProps = (Platform.OS === 'web' ? { dir: lang === 'he' ? 'rtl' : 'ltr' } : {}) as ViewProps;
   return (
     <Ctx.Provider value={value}>
-      <View key={lang} style={{ flex: 1 }} {...dirProps}>
+      <View style={{ flex: 1 }} {...dirProps}>
         {children}
       </View>
     </Ctx.Provider>

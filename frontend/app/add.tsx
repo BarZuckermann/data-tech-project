@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,13 +6,16 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius } from '../src/theme';
-import { forwardIcon, t } from '../src/i18n';
+import { forwardIcon, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
+import { LanguageToggle } from '../src/components/ui';
 
 // Screen 2: Ingestion Trigger Sheet
 export default function AddItemSheet() {
+  const { lang } = useLang(); // re-render in the new language when it changes
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [lang]); // its text is in the previous language
 
   const toVerify = (params: Record<string, string>) => router.replace({ pathname: '/verify', params });
 
@@ -57,7 +60,10 @@ export default function AddItemSheet() {
       <Pressable style={StyleSheet.absoluteFill} onPress={() => goBack(router)} accessibilityLabel={t('common.close')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.handle} />
-        <Text style={s.title}>{t('add.title')}</Text>
+        <View style={s.titleRow}>
+          <Text style={s.title}>{t('add.title')}</Text>
+          <LanguageToggle />
+        </View>
         {options.map((o) => (
           <Pressable key={o.title} onPress={o.onPress} accessibilityRole="button" style={({ pressed }) => [s.option, pressed && { opacity: 0.8 }]}>
             <View style={s.iconWrap}>
@@ -93,7 +99,8 @@ const s = StyleSheet.create({
     alignSelf: 'center',
   },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center', marginBottom: 14 },
-  title: { fontFamily: fonts.headline, fontSize: 20, color: colors.text, marginBottom: 14 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  title: { fontFamily: fonts.headline, fontSize: 20, color: colors.text },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -6,12 +6,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { ItemCard, IconButton, LanguageToggle } from '../src/components/ui';
-import { t } from '../src/i18n';
+import { t, useLang } from '../src/i18n';
 import { expiringSoon, statusLabel } from '../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 // Screen 1: Home Dashboard
 export default function Home() {
+  useLang(); // re-render in the new language when it changes
   const { items, accepted, error, reload } = useItems();
   const { user, signOut } = useAuth();
   const router = useRouter();

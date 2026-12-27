@@ -134,7 +134,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 
 ### Prototype notes
 
-- **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands both languages and answers in the one chosen in the app. Texts live in `frontend/src/i18n/strings.ts`.
+- **Hebrew and English.** The language button at the top of every screen switches the whole app, right-to-left in Hebrew, and keeps what the user has typed. The assistant understands both languages and answers in the one chosen in the app. Texts live in `frontend/src/i18n/strings.ts`.
 - **Assistant.** A keyword-based stand-in (`backend/src/assistant.ts`); swap `evaluateClaim` for a model call later. Quick-reply buttons send common faults in one tap, and each item's chat is saved in Neon and loaded again.
 - **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos). When the receipt states no warranty period, a dialog offers the 12-month default, typing it in, or leaving it empty for now.
 - **Add-item form.** Clear errors for an empty name or brand, a bad or future purchase date, and a missing warranty. Product-type chips (phone, computer, TV, large or small appliance, other) suggest a warranty length.

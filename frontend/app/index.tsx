@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { Button, LanguageToggle } from '../src/components/ui';
-import { t } from '../src/i18n';
+import { t, useLang } from '../src/i18n';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 const POINTS = [
@@ -17,6 +17,7 @@ const POINTS = [
 
 // Screen 0: Legal Terms & Onboarding Gate
 export default function LegalGate() {
+  useLang(); // re-render in the new language when it changes
   const { accepted, acceptTerms } = useItems();
   const { user } = useAuth();
   const router = useRouter();
