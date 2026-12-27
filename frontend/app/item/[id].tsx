@@ -160,7 +160,7 @@ export default function ItemDetail() {
               <Image source={{ uri: item.receiptUri }} style={{ width: '100%', height: 600 }} resizeMode="contain" />
             </ScrollView>
           ) : (
-            <Text style={s.viewerText}>PDF receipts are stored but cannot be previewed in this prototype.</Text>
+            <Text style={s.viewerText}>{t('item.pdfNoPreview')}</Text>
           )}
         </View>
       </Modal>
