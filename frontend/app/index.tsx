@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Logo } from '../src/components/Logo';
 import { Redirect, useRootNavigationState, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,9 +34,7 @@ export default function LegalGate() {
     <SafeAreaView style={s.root}>
       <LanguageToggle style={s.lang} />
       <ScrollView contentContainerStyle={s.scroll}>
-        <View style={s.logo}>
-          <Ionicons name="shield-checkmark" size={36} color="#FFFFFF" />
-        </View>
+        <Logo size={64} stacked />
         <Text style={s.title}>{t('legal.title')}</Text>
 
         <View style={s.card}>
@@ -79,15 +78,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   lang: { alignSelf: 'flex-end', marginTop: 8, marginHorizontal: 16 },
   scroll: { padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center', flexGrow: 1, justifyContent: 'center' },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-  },
   title: { fontFamily: fonts.headline, fontSize: 28, color: colors.text, textAlign: 'center', marginVertical: 20 },
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 20, ...shadow },
   point: { flexDirection: 'row' },

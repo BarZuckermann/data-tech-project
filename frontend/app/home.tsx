@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Logo } from '../src/components/Logo';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,12 +27,7 @@ export default function Home() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.topBar}>
-        <View style={s.brand}>
-          <View style={s.logo}>
-            <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
-          </View>
-          <Text style={s.brandText}>Covered AI</Text>
-        </View>
+        <Logo size={30} />
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <LanguageToggle style={{ marginHorizontal: 4 }} />
           <IconButton name="notifications-outline" label={t('home.reminders')} dot={expiring.length > 0} onPress={() => router.push('/reminders')} />
@@ -121,17 +117,6 @@ const s = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  brand: { flexDirection: 'row', alignItems: 'center' },
-  logo: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginInlineEnd: 10,
-  },
-  brandText: { fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' },
   banner: {
     backgroundColor: colors.badge.soon.bg,
