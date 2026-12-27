@@ -22,7 +22,7 @@
 | 📷 **Fast ingestion** | Take a photo of a receipt or upload a PDF/JPG. Extraction fills in the product, brand, purchase date and warranty length, and you confirm them on an editable card. |
 | 🔔 **Expiration reminders** | Push notifications **30 days** and **7 days** before a warranty expires. |
 | 🤖 **AI assistant and claim letters** | Describe the problem in your own words. The assistant gives a coverage verdict and drafts a formal claim letter you can copy with one tap. |
-| ♿ **Accessibility** | Built to Israeli accessibility law (IS 5568 / WCAG 2.0 AA): screen readers, scalable text, high contrast, large touch targets and a published accessibility statement. See [ACCESSIBILITY.md](ACCESSIBILITY.md). |
+| ♿ **Accessibility** | A menu on every screen: text up to 200%, high contrast, readable font and more, plus an accessibility statement. We work toward IS 5568 (WCAG AA) and do not claim full compliance. See [ACCESSIBILITY.md](ACCESSIBILITY.md). |
 
 > ⚖️ Covered AI is informational only and does not provide legal advice. Verdicts and claim letters are drafts, and dealing with stores and repair centers stays the user's responsibility.
 
@@ -171,7 +171,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 | [`backend/`](backend/) | The Node API and database migrations |
 | [`Covered-AI-PRD.md`](Covered-AI-PRD.md) | The full PRD |
 | [`Covered-AI-Stitch-Screens.md`](Covered-AI-Stitch-Screens.md) | Detailed screen spec and status in Stitch |
-| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | Accessibility requirements under Israeli law, per-screen checklist and draft accessibility statement |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | Accessibility requirements under Israeli law, per-screen checklist, and what was checked and is still missing |
 | [`stitch-screens/`](stitch-screens/) | Screenshots of all screens |
 | [`CLAUDE.md`](CLAUDE.md) | Guidance for Claude Code working in the repo |
 
