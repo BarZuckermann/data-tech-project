@@ -263,7 +263,7 @@ export default function Assistant() {
                 <Pressable
                   onPress={() => setOpen((o) => (expanded ? o.filter((n) => n !== g.conversation) : [...o, g.conversation]))}
                   accessibilityRole="button"
-                  accessibilityState={{ expanded }}
+                  aria-expanded={expanded}
                   style={({ pressed }) => [s.faultHeader, pressed && { opacity: 0.7 }]}
                 >
                   <View style={{ flex: 1 }}>

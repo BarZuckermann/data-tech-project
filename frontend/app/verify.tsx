@@ -227,7 +227,7 @@ export default function Verify() {
                 key={p}
                 onPress={() => pickType(p)}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: type === p }}
+                aria-checked={type === p}
                 style={[s.type, type === p && s.typeOn]}
               >
                 <Text style={[s.typeText, type === p && s.typeTextOn]}>{t(`verify.type.${p}`)}</Text>
