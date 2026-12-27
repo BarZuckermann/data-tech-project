@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { WarrantyItem } from '../lib/warranty';
+import { today, toISO, WarrantyItem } from '../lib/warranty';
 import { cancelReminders, scheduleReminders } from '../lib/notifications';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from './auth';
@@ -11,6 +12,8 @@ const TERMS_KEY = 'coveredai.terms.v1';
 const Ctx = createContext<Store | null>(null);
 
 type Store = {
+  /** Today (YYYY-MM-DD). Changes when the app is opened again on a new day, so every screen re-renders. */
+  day: string;
   loaded: boolean;
   accepted: boolean;
   items: WarrantyItem[];
@@ -40,6 +43,15 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
   const [accepted, setAccepted] = useState(false);
   const [items, setItems] = useState<WarrantyItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [day, setDay] = useState(() => toISO(today()));
+
+  // An app or browser tab left open since yesterday: refresh the date when the user returns to it.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setDay(toISO(today()));
+    });
+    return () => sub?.remove();
+  }, []);
 
   // Terms acceptance stays on the device.
   useEffect(() => {
@@ -116,8 +128,8 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
 
   const loaded = termsLoaded && (!user || loadedFor === user.id);
   const value = useMemo(
-    () => ({ loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem }),
-    [loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem],
+    () => ({ day, loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem }),
+    [day, loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

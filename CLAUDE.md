@@ -29,7 +29,7 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 - Run locally: see README → Running locally (backend on port 3000, then `npx expo start --web` in `frontend/`). Typecheck with `npm run typecheck` in the folder you changed.
 - Items and chats are stored per user in Neon through the backend. Receipt scanning calls Gemini from the backend (`backend/src/scan.ts`); the assistant is still keyword-based (`backend/src/assistant.ts`).
 - Secrets live only in Railway variables and in git-ignored `backend/.env.local` (`DATABASE_URL`, `GEMINI_API_KEY`). Never put a key in the code or in a commit.
-- The demo clock in `frontend/src/lib/warranty.ts` (`USE_DEMO_CLOCK`) pins "today" to Nov 14, 2026 so the sample data in `backend/src/seed.ts` matches the Stitch screens. Keep the seed data consistent with the Stitch sample data below.
+- "Today" is the real date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample data in `backend/src/seed.ts` has fixed dates; the Stitch screens show it as of Nov 14, 2026. Keep the seed data consistent with the Stitch sample data below.
 - Design tokens live in `frontend/src/theme.ts`; keep them in sync with the Stitch design system.
 - The Expo SDK is new: check https://docs.expo.dev before using an Expo API from memory (see `frontend/AGENTS.md`).
 
