@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,6 +32,8 @@ export default function Verify() {
 
   // A new receipt is read by the server (Gemini) and pre-fills the form. Fields the user has
   // already typed in are kept; the user checks everything before saving.
+  const [askWarranty, setAskWarranty] = useState(false);
+  const monthsInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [scan, setScan] = useState<'scanning' | 'done' | 'failed' | null>(!existing && hasReceipt ? 'scanning' : null);
   useEffect(() => {
     if (existing || !receiptUri) return;
@@ -45,6 +47,7 @@ export default function Verify() {
         if (r.brand) setBrand((v) => v || r.brand!);
         if (r.purchaseDate) setDate((v) => (v === initialDate || !v ? r.purchaseDate! : v));
         if (r.warrantyMonths) setMonths((v) => (v === '24' || !v ? String(r.warrantyMonths) : v));
+        else setAskWarranty(true); // not on the receipt: let the user choose
         setScan('done');
       })
       .catch(() => !cancelled && setScan('failed'));
@@ -163,6 +166,7 @@ export default function Verify() {
             onChangeText={setMonths}
             placeholder="24"
             keyboardType="number-pad"
+            inputRef={monthsInput}
             error={months.length > 0 && !monthsOk ? t('verify.monthsErr') : undefined}
           />
           <Field label={t('verify.model')} value={model} onChangeText={setModel} placeholder={t('common.optional')} />
@@ -182,6 +186,44 @@ export default function Verify() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal visible={askWarranty} transparent animationType="fade" onRequestClose={() => setAskWarranty(false)}>
+        <View style={s.scrim}>
+          <View style={s.dialog} accessibilityRole="alert">
+            <Text style={s.dialogTitle}>{t('verify.noWarranty.title')}</Text>
+            <Text style={s.dialogBody}>{t('verify.noWarranty.body')}</Text>
+            <Button
+              label={t('verify.noWarranty.default')}
+              onPress={() => {
+                setMonths('12');
+                setAskWarranty(false);
+              }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              style={s.dialogOption}
+              onPress={() => {
+                setMonths('');
+                setAskWarranty(false);
+                setTimeout(() => monthsInput.current?.focus(), 50);
+              }}
+            >
+              <Text style={s.dialogOptionText}>{t('verify.noWarranty.manual')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={s.dialogOption}
+              onPress={() => {
+                setMonths('');
+                setAskWarranty(false);
+              }}
+            >
+              <Text style={s.dialogOptionText}>{t('verify.noWarranty.empty')}</Text>
+            </Pressable>
+            <Text style={s.dialogNote}>{t('verify.noWarranty.note')}</Text>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -189,12 +231,14 @@ export default function Verify() {
 function Field({
   label,
   error,
+  inputRef,
   ...props
-}: { label: string; error?: string } & React.ComponentProps<typeof TextInput>) {
+}: { label: string; error?: string; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> } & React.ComponentProps<typeof TextInput>) {
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput
+        ref={inputRef}
         {...props}
         accessibilityLabel={label}
         placeholderTextColor="#A5ACA8"
@@ -243,5 +287,20 @@ const s = StyleSheet.create({
   },
   error: { fontFamily: fonts.body, fontSize: 12, color: colors.badge.urgent.fg, marginTop: 4 },
   link: { alignItems: 'center', paddingVertical: 12 },
+  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dialog: { backgroundColor: colors.canvas, borderRadius: 20, padding: 22, width: '100%', maxWidth: 400 },
+  dialogTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text, marginBottom: 6 },
+  dialogBody: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginBottom: 16 },
+  dialogOption: {
+    alignItems: 'center',
+    paddingVertical: 13,
+    marginTop: 10,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  dialogOptionText: { fontFamily: fonts.semi, fontSize: 15, color: colors.primary },
+  dialogNote: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 12 },
   linkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
 });

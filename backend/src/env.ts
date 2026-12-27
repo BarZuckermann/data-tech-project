@@ -41,7 +41,7 @@ export const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
 
 /** Google Gemini key for receipt scanning. Optional: without it, POST /api/scan answers 503. */
 export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || undefined;
-/** Which Gemini model reads receipts. The "latest" alias follows Google's current Flash model. */
-export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+/** Which Gemini model reads receipts. Flash-Lite answers in seconds; the "latest" alias follows Google's current one. */
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 
 export const PORT = Number(process.env.PORT ?? 3000);
