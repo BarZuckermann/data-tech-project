@@ -10,12 +10,15 @@ import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
 import { backIcon, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
+import { playSound } from '../src/lib/sounds';
+import { useBanner } from '../src/components/Banner';
 
 // Screen 3: Scan Preview & Data Verification. Also used to edit an existing item (?id=...).
 export default function Verify() {
   useLang(); // re-render in the new language when it changes
   const { uri, mime, id } = useLocalSearchParams<{ uri?: string; mime?: string; id?: string }>();
   const { getItem, addItem, updateItem } = useItems();
+  const showBanner = useBanner();
   const router = useRouter();
   const existing = getItem(id);
 
@@ -114,6 +117,8 @@ export default function Verify() {
     } else {
       try {
         await addItem(data);
+        showBanner({ text: 'banner.added', params: { name: data.name }, icon: 'checkmark-circle-outline' });
+        playSound('click');
         router.dismissTo('/home');
       } catch {
         // The store keeps the error and the home screen shows it; stay here so nothing is lost.
@@ -320,13 +325,13 @@ function Field({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   header: {
-    flexDirection: 'row',
+    flexDirection: 'row', flexWrap: 'wrap', rowGap: 6,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
-  headerTitle: { flex: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  headerTitle: { flexGrow: 1, flexShrink: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },
   preview: { height: 220, backgroundColor: '#EDEDEA', borderRadius: radius.card, overflow: 'hidden', marginBottom: 14 },
   image: { width: '100%', height: 220 },
