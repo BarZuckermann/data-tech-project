@@ -44,4 +44,10 @@ export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || undefined;
 /** Which Gemini model reads receipts. Flash-Lite answers in seconds; the "latest" alias follows Google's current one. */
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 
+/** Brevo key and verified sender address for reminder emails. Optional: without both, none are sent. */
+export const BREVO_API_KEY = process.env.BREVO_API_KEY || undefined;
+export const REMINDER_FROM_EMAIL = process.env.REMINDER_FROM_EMAIL || undefined;
+/** The app's address, for links in emails: the first allowed origin unless APP_URL is set. */
+export const APP_URL = process.env.APP_URL || ALLOWED_ORIGINS[0];
+
 export const PORT = Number(process.env.PORT ?? 3000);
