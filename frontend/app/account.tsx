@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { useAuth } from '../src/store/auth';
 import { Button, LanguageToggle } from '../src/components/ui';
 import { backIcon, forwardIcon, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
+import { playSound, setSounds, useSounds } from '../src/lib/sounds';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 // The user's account: details, privacy policy, sign out and deleting the account.
@@ -14,6 +15,7 @@ export default function Account() {
   const { lang } = useLang(); // re-render in the new language when it changes
   const { user, signOut, deleteAccount } = useAuth();
   const router = useRouter();
+  const sounds = useSounds();
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,23 @@ export default function Account() {
         <View style={s.card}>
           <Text style={s.name}>{user?.name}</Text>
           <Text style={s.email}>{user?.email}</Text>
+        </View>
+
+        <View style={[s.card, s.row]}>
+          <Ionicons name={sounds.all ? 'volume-high-outline' : 'volume-mute-outline'} size={20} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.rowText}>{t('sounds.title')}</Text>
+            <Text style={s.rowSub}>{t('sounds.sub')}</Text>
+          </View>
+          <Switch
+            value={sounds.all}
+            onValueChange={(on) => {
+              setSounds({ all: on });
+              playSound('click'); // only heard when turned on
+            }}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            accessibilityLabel={t('sounds.title')}
+          />
         </View>
 
         <Pressable onPress={() => router.push('/privacy')} accessibilityRole="button" style={({ pressed }) => [s.card, s.row, pressed && { opacity: 0.8 }]}>
@@ -100,13 +119,14 @@ export default function Account() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
-  headerTitle: { flex: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  header: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
+  headerTitle: { flexGrow: 1, flexShrink: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 18, marginBottom: 14, ...shadow },
   name: { fontFamily: fonts.headline, fontSize: 20, color: colors.text },
   email: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, marginTop: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowSub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
   rowText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.text },
   warnTitle: { fontFamily: fonts.headline, fontSize: 17, color: colors.badge.expired.fg },
   warnText: { fontFamily: fonts.body, fontSize: 15, color: colors.text, lineHeight: 22, marginTop: 6, marginBottom: 14 },

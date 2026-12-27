@@ -50,7 +50,7 @@ export default function Reminders() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}>
           <Text style={s.title}>{t('rem.title')}</Text>
           <Text style={s.sub}>{t('rem.sub')}</Text>
         </View>
@@ -130,7 +130,7 @@ const s = StyleSheet.create({
   emailTitle: { fontFamily: fonts.semi, fontSize: 15, color: colors.text },
   emailText: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
   root: { flex: 1, backgroundColor: colors.canvas },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, justifyContent: 'space-between', alignItems: 'flex-start', padding: 20, paddingBottom: 8 },
   title: { fontFamily: fonts.headline, fontSize: 24, color: colors.text },
   sub: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 4 },
   scroll: { padding: 20, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },
