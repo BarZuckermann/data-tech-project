@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useRootNavigationState, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
@@ -20,6 +20,9 @@ export default function LegalGate() {
   const { accepted, acceptTerms } = useItems();
   const { user } = useAuth();
   const router = useRouter();
+  // Re-render when the navigation state settles, so the redirect below runs again. Right after
+  // sign-out its first try comes before the sign-in screen is available, and the page stayed blank.
+  useRootNavigationState();
   const [checked, setChecked] = useState(false);
 
   // After the terms, every user must sign in before reaching the vault.

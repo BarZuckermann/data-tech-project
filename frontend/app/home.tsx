@@ -7,7 +7,7 @@ import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { ItemCard, IconButton, LanguageToggle } from '../src/components/ui';
 import { t } from '../src/i18n';
-import { expiringSoon } from '../src/lib/warranty';
+import { expiringSoon, statusLabel } from '../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 // Screen 1: Home Dashboard
@@ -40,6 +40,7 @@ export default function Home() {
             onPress={() => {
               const target = expiring[0] ?? active[0];
               if (target) router.push({ pathname: '/assistant/[id]', params: { id: target.id } });
+              else router.push('/add'); // The assistant needs an item to talk about.
             }}
           />
           <IconButton name="log-out-outline" label={t('home.signOut')} onPress={() => void signOut()} />
@@ -59,11 +60,19 @@ export default function Home() {
 
         {expiring.length > 0 ? (
           <Pressable onPress={() => router.push('/reminders')} accessibilityRole="button" style={s.banner}>
-            <Ionicons name="time-outline" size={20} color={colors.badge.soon.fg} />
-            <Text style={s.bannerText}>
-              {expiring.length === 1 ? t('home.expiringOne') : t('home.expiringMany', { count: expiring.length })}
-            </Text>
-            <Text style={s.bannerLink}>{t('home.review')}</Text>
+            <View style={s.bannerTop}>
+              <Ionicons name="time-outline" size={20} color={colors.badge.soon.fg} />
+              <Text style={s.bannerText}>
+                {expiring.length === 1 ? t('home.expiringOne') : t('home.expiringMany', { count: expiring.length })}
+              </Text>
+              <Text style={s.bannerLink}>{t('home.review')}</Text>
+            </View>
+            {expiring.map((item) => (
+              <View key={item.id} style={s.bannerItem}>
+                <Text style={s.bannerName} numberOfLines={1}>{item.name}</Text>
+                <Text style={s.bannerDays}>{statusLabel(item)}</Text>
+              </View>
+            ))}
           </Pressable>
         ) : null}
 
@@ -124,13 +133,15 @@ const s = StyleSheet.create({
   brandText: { fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' },
   banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: colors.badge.soon.bg,
     borderRadius: radius.card,
     padding: 14,
     marginBottom: 20,
   },
+  bannerTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+  bannerItem: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, marginInlineStart: 30 },
+  bannerName: { flexShrink: 1, fontFamily: fonts.body, fontSize: 14, color: colors.badge.soon.fg, marginInlineEnd: 12 },
+  bannerDays: { fontFamily: fonts.medium, fontSize: 13, color: colors.badge.soon.fg },
   bannerText: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.badge.soon.fg, marginInlineStart: 10 },
   bannerLink: { fontFamily: fonts.semi, fontSize: 14, color: colors.badge.soon.fg },
   hello: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted, marginBottom: 12 },

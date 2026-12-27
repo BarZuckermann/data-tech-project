@@ -12,6 +12,7 @@ import { getLang } from '../../src/i18n';
 import { daysLeft, formatDate, today, toISO } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, t } from '../../src/i18n';
+import { goBack } from '../../src/lib/nav';
 
 /** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
 const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' });
@@ -100,7 +101,7 @@ export default function Assistant() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{t('ai.title')}</Text>

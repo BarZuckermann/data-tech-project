@@ -8,6 +8,7 @@ import { Button, StatusBadge } from '../../src/components/ui';
 import { daysLeft, elapsedFraction, formatDate, statusOf } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, t } from '../../src/i18n';
+import { goBack } from '../../src/lib/nav';
 
 // Screen 4: Product Master Detail View
 export default function ItemDetail() {
@@ -43,7 +44,7 @@ export default function ItemDetail() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
       </View>
@@ -121,7 +122,7 @@ export default function ItemDetail() {
             style={s.action}
             onPress={async () => {
               await updateItem(item.id, { archived: !item.archived });
-              router.back();
+              goBack(router);
             }}
           />
         </View>

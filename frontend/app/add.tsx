@@ -7,6 +7,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius } from '../src/theme';
 import { forwardIcon, t } from '../src/i18n';
+import { goBack } from '../src/lib/nav';
 
 // Screen 2: Ingestion Trigger Sheet
 export default function AddItemSheet() {
@@ -53,7 +54,7 @@ export default function AddItemSheet() {
 
   return (
     <View style={s.root}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={() => router.back()} accessibilityLabel={t('common.close')} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => goBack(router)} accessibilityLabel={t('common.close')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.handle} />
         <Text style={s.title}>{t('add.title')}</Text>
@@ -70,7 +71,7 @@ export default function AddItemSheet() {
           </Pressable>
         ))}
         {error ? <Text style={s.error}>{error}</Text> : null}
-        <Pressable onPress={() => router.back()} accessibilityRole="button" style={s.cancel}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" style={s.cancel}>
           <Text style={s.cancelText}>{t('common.cancel')}</Text>
         </Pressable>
       </SafeAreaView>
