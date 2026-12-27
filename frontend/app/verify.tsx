@@ -6,7 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../src/store/items';
 import { Button, LanguageToggle } from '../src/components/ui';
 import { scanReceipt } from '../src/lib/scan';
-import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
+import { addMonths, formatDate, parseISO, toISO, today } from '../src/lib/warranty';
+import type { WarrantyItem } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
 import { backIcon, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
@@ -17,7 +18,8 @@ import { useBanner } from '../src/components/Banner';
 export default function Verify() {
   useLang(); // re-render in the new language when it changes
   const { uri, mime, id } = useLocalSearchParams<{ uri?: string; mime?: string; id?: string }>();
-  const { getItem, addItem, updateItem } = useItems();
+  const { items, getItem, addItem, updateItem } = useItems();
+  const [duplicate, setDuplicate] = useState<WarrantyItem | null>(null);
   const showBanner = useBanner();
   const router = useRouter();
   const existing = getItem(id);
@@ -102,9 +104,16 @@ export default function Verify() {
     setMonths('24');
   };
 
-  const save = async () => {
+  const save = async (confirmedDuplicate = false) => {
     setTried(true);
     if (!valid) return;
+    // Same product name and purchase date as an item already in the vault: ask before saving twice.
+    if (!confirmedDuplicate) {
+      const same = items.find(
+        (i) => i.id !== existing?.id && i.purchaseDate === date.trim() && i.name.trim().toLowerCase() === name.trim().toLowerCase(),
+      );
+      if (same) return setDuplicate(same);
+    }
     const data = {
       name: name.trim(),
       brand: brand.trim(),
@@ -259,7 +268,7 @@ export default function Verify() {
               {t('verify.fixErrors')}
             </Text>
           ) : null}
-          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} style={{ marginTop: 8 }} />
+          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={() => void save()} style={{ marginTop: 8 }} />
           {!existing ? (
             <Pressable onPress={fillSample} accessibilityRole="button" style={s.link}>
               <Text style={s.linkText}>{t('verify.sample')}</Text>
@@ -272,6 +281,39 @@ export default function Verify() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal visible={!!duplicate} transparent animationType="fade" onRequestClose={() => setDuplicate(null)}>
+        <View style={s.scrim}>
+          <View style={s.dialog} accessibilityRole="alert">
+            <Text style={s.dialogTitle}>{t('verify.duplicate.title')}</Text>
+            {duplicate ? <Text style={s.dialogItem}>{duplicate.name}</Text> : null}
+            <Text style={s.dialogBody}>{duplicate ? t('verify.duplicate.body', { date: formatDate(duplicate.purchaseDate) }) : ''}</Text>
+            <Button
+              label={t('verify.duplicate.save')}
+              onPress={() => {
+                setDuplicate(null);
+                void save(true);
+              }}
+            />
+            <Pressable accessibilityRole="button" style={s.dialogOption} onPress={() => setDuplicate(null)}>
+              <Text style={s.dialogOptionText}>{t('verify.duplicate.back')}</Text>
+            </Pressable>
+            {duplicate ? (
+              <Pressable
+                accessibilityRole="button"
+                style={s.dialogOption}
+                onPress={() => {
+                  const id = duplicate.id;
+                  setDuplicate(null);
+                  router.replace({ pathname: '/item/[id]', params: { id } });
+                }}
+              >
+                <Text style={s.dialogOptionText}>{t('verify.duplicate.view')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={askWarranty} transparent animationType="fade" onRequestClose={() => setAskWarranty(false)}>
         <View style={s.scrim}>
@@ -395,6 +437,7 @@ const s = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { backgroundColor: colors.canvas, borderRadius: 20, padding: 22, width: '100%', maxWidth: 400 },
   dialogTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text, marginBottom: 6 },
+  dialogItem: { fontFamily: fonts.semi, fontSize: 15, color: colors.text, marginBottom: 4 },
   dialogBody: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginBottom: 16 },
   dialogOption: {
     alignItems: 'center',
