@@ -17,16 +17,8 @@ export type WarrantyItem = {
 
 export type WarrantyStatus = 'active' | 'soon' | 'urgent' | 'expired' | 'archived';
 
-/**
- * Demo clock. The sample data in the Stitch screens (Dyson = 18 days left,
- * MacBook = 5 days left, ...) is only correct on this date, so the prototype
- * pins "today" to it. Set to false to use the real device clock.
- */
-export const USE_DEMO_CLOCK = true;
-const DEMO_TODAY = new Date(2026, 10, 14); // Nov 14, 2026
-
+/** Today's date on this device (midnight, local time). Read it on every use, never store it. */
 export function today(): Date {
-  if (USE_DEMO_CLOCK) return new Date(DEMO_TODAY);
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }

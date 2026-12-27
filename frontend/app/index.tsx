@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Logo } from '../src/components/Logo';
+import { Redirect, useRootNavigationState, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { Button, LanguageToggle } from '../src/components/ui';
-import { t } from '../src/i18n';
+import { t, useLang } from '../src/i18n';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 const POINTS = [
@@ -17,9 +18,13 @@ const POINTS = [
 
 // Screen 0: Legal Terms & Onboarding Gate
 export default function LegalGate() {
+  useLang(); // re-render in the new language when it changes
   const { accepted, acceptTerms } = useItems();
   const { user } = useAuth();
   const router = useRouter();
+  // Re-render when the navigation state settles, so the redirect below runs again. Right after
+  // sign-out its first try comes before the sign-in screen is available, and the page stayed blank.
+  useRootNavigationState();
   const [checked, setChecked] = useState(false);
 
   // After the terms, every user must sign in before reaching the vault.
@@ -29,9 +34,7 @@ export default function LegalGate() {
     <SafeAreaView style={s.root}>
       <LanguageToggle style={s.lang} />
       <ScrollView contentContainerStyle={s.scroll}>
-        <View style={s.logo}>
-          <Ionicons name="shield-checkmark" size={36} color="#FFFFFF" />
-        </View>
+        <Logo size={64} stacked />
         <Text style={s.title}>{t('legal.title')}</Text>
 
         <View style={s.card}>
@@ -75,15 +78,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   lang: { alignSelf: 'flex-end', marginTop: 8, marginHorizontal: 16 },
   scroll: { padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center', flexGrow: 1, justifyContent: 'center' },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-  },
   title: { fontFamily: fonts.headline, fontSize: 28, color: colors.text, textAlign: 'center', marginVertical: 20 },
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 20, ...shadow },
   point: { flexDirection: 'row' },

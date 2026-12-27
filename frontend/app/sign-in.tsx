@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,13 +10,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Logo } from '../src/components/Logo';
 import { Redirect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { Button, LanguageToggle } from '../src/components/ui';
-import { t } from '../src/i18n';
+import { t, useLang } from '../src/i18n';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 type Mode = 'signIn' | 'signUp';
@@ -26,6 +27,7 @@ const MIN_PASSWORD = 8;
 
 // Sign in / create account. Every user must authenticate before reaching the vault.
 export default function SignIn() {
+  const { lang } = useLang(); // re-render in the new language when it changes
   const { user, signIn, signUp } = useAuth();
   const { accepted } = useItems();
   const [mode, setMode] = useState<Mode>('signIn');
@@ -35,6 +37,7 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [lang]); // its text is in the previous language
 
   if (!accepted) return <Redirect href="/" />;
   if (user) return <Redirect href="/home" />;
@@ -72,9 +75,7 @@ export default function SignIn() {
       <LanguageToggle style={s.lang} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-          <View style={s.logo}>
-            <Ionicons name="shield-checkmark" size={36} color="#FFFFFF" />
-          </View>
+          <Logo size={64} stacked />
           <Text style={s.title}>{isSignUp ? t('auth.titleSignUp') : t('auth.titleSignIn')}</Text>
           <Text style={s.subtitle}>
             {isSignUp ? t('auth.subSignUp') : t('auth.subSignIn')}
@@ -196,15 +197,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   lang: { alignSelf: 'flex-end', marginTop: 8, marginHorizontal: 16 },
   scroll: { padding: 24, maxWidth: 480, width: '100%', alignSelf: 'center', flexGrow: 1, justifyContent: 'center' },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-  },
   title: { fontFamily: fonts.headline, fontSize: 28, color: colors.text, textAlign: 'center', marginTop: 20 },
   subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 6, marginBottom: 24 },
   tabs: {

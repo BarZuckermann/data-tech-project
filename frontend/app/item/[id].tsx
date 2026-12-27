@@ -4,13 +4,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../../src/store/items';
-import { Button, StatusBadge } from '../../src/components/ui';
+import { Button, LanguageToggle, StatusBadge } from '../../src/components/ui';
 import { daysLeft, elapsedFraction, formatDate, statusOf } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
-import { backIcon, t } from '../../src/i18n';
+import { backIcon, t, useLang } from '../../src/i18n';
+import { goBack } from '../../src/lib/nav';
 
 // Screen 4: Product Master Detail View
 export default function ItemDetail() {
+  useLang(); // re-render in the new language when it changes
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getItem, updateItem, removeItem } = useItems();
   const router = useRouter();
@@ -43,9 +45,10 @@ export default function ItemDetail() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={8}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
+        <LanguageToggle />
       </View>
 
       <ScrollView contentContainerStyle={s.scroll}>
@@ -121,7 +124,7 @@ export default function ItemDetail() {
             style={s.action}
             onPress={async () => {
               await updateItem(item.id, { archived: !item.archived });
-              router.back();
+              goBack(router);
             }}
           />
         </View>
@@ -167,7 +170,7 @@ export default function ItemDetail() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  header: { paddingHorizontal: 20, paddingVertical: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
   scroll: { padding: 20, paddingTop: 4, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },
   missing: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center', marginTop: 60 },
   name: { fontFamily: fonts.headline, fontSize: 26, color: colors.text },

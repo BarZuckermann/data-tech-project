@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { WarrantyItem } from '../lib/warranty';
+import { today, toISO, WarrantyItem } from '../lib/warranty';
 import { cancelReminders, scheduleReminders } from '../lib/notifications';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from './auth';
@@ -11,6 +12,8 @@ const TERMS_KEY = 'coveredai.terms.v1';
 const Ctx = createContext<Store | null>(null);
 
 type Store = {
+  /** Today (YYYY-MM-DD). Changes when the app is opened again on a new day, so every screen re-renders. */
+  day: string;
   loaded: boolean;
   accepted: boolean;
   items: WarrantyItem[];
@@ -34,10 +37,21 @@ function errorText(e: unknown): string {
 export function ItemsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [termsLoaded, setTermsLoaded] = useState(false);
-  const [itemsLoaded, setItemsLoaded] = useState(false);
+  // Whose items are loaded. Compared with the current user, so a sign-in or sign-out never shows
+  // the wrong state for a moment (that remounted the navigator and lost the current screen).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [items, setItems] = useState<WarrantyItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [day, setDay] = useState(() => toISO(today()));
+
+  // An app or browser tab left open since yesterday: refresh the date when the user returns to it.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setDay(toISO(today()));
+    });
+    return () => sub?.remove();
+  }, []);
 
   // Terms acceptance stays on the device.
   useEffect(() => {
@@ -50,7 +64,7 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
   const reload = useCallback(async () => {
     if (!user) {
       setItems([]);
-      setItemsLoaded(true);
+      setLoadedFor(null);
       return;
     }
     try {
@@ -60,12 +74,11 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setItemsLoaded(true);
+      setLoadedFor(user.id);
     }
   }, [user]);
 
   useEffect(() => {
-    setItemsLoaded(false);
     void reload();
   }, [reload]);
 
@@ -113,10 +126,10 @@ export function ItemsProvider({ children }: { children: React.ReactNode }) {
 
   const getItem = useCallback((id: string | undefined) => items.find((i) => i.id === id), [items]);
 
-  const loaded = termsLoaded && itemsLoaded;
+  const loaded = termsLoaded && (!user || loadedFor === user.id);
   const value = useMemo(
-    () => ({ loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem }),
-    [loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem],
+    () => ({ day, loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem }),
+    [day, loaded, accepted, items, error, acceptTerms, reload, addItem, updateItem, removeItem, getItem],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
