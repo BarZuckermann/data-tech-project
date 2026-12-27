@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,8 @@ import { Heebo_400Regular, Heebo_500Medium, Heebo_600SemiBold, Heebo_700Bold } f
 import { AuthProvider, useAuth } from '../src/store/auth';
 import { LanguageProvider } from '../src/i18n';
 import { ItemsProvider, useItems } from '../src/store/items';
+import { BannerProvider } from '../src/components/Banner';
+import { prepareSounds } from '../src/lib/sounds';
 import { colors } from '../src/theme';
 
 function Routes() {
@@ -56,6 +58,7 @@ export default function RootLayout() {
     Heebo_600SemiBold,
     Heebo_700Bold,
   });
+  useEffect(prepareSounds, []);
   if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>
@@ -63,7 +66,9 @@ export default function RootLayout() {
         <ItemsProvider>
           <StatusBar style="dark" />
           <LanguageProvider>
-            <Routes />
+            <BannerProvider>
+              <Routes />
+            </BannerProvider>
           </LanguageProvider>
         </ItemsProvider>
       </AuthProvider>

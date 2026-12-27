@@ -90,6 +90,12 @@ export const en = {
 
   // Account and privacy
   'account.title': 'My account',
+  'sounds.title': 'Sounds',
+  'sounds.sub': 'When adding an item, for warranties ending soon, and in the chat',
+  'sounds.muteChat': 'Mute chat sounds',
+  'sounds.unmuteChat': 'Turn on chat sounds',
+  'sounds.allOff': 'Sounds are off. Tap to open "My account" and turn them on.',
+  'banner.added': '{name} was added to your vault',
   'account.delete': 'Delete my account',
   'account.deleteTitle': 'Delete your account?',
   'account.deleteWarning': 'This permanently deletes your account, items, receipt details and chats. It cannot be undone. Enter your password to confirm.',
@@ -334,6 +340,12 @@ export const he: Record<StringKey, string> = {
   'home.retry': 'לנסות שוב',
 
   'account.title': 'החשבון שלי',
+  'sounds.title': 'צלילים',
+  'sounds.sub': 'בהוספת פריט, כשאחריות עומדת לפוג ובצ\'אט',
+  'sounds.muteChat': 'השתקת צלילי הצ\'אט',
+  'sounds.unmuteChat': 'הפעלת צלילי הצ\'אט',
+  'sounds.allOff': 'הצלילים כבויים. לחצו כדי לפתוח את "החשבון שלי" ולהפעיל אותם.',
+  'banner.added': 'הפריט {name} נוסף לכספת',
   'account.delete': 'מחיקת החשבון שלי',
   'account.deleteTitle': 'למחוק את החשבון?',
   'account.deleteWarning': 'הפעולה מוחקת לצמיתות את החשבון, הפריטים, פרטי הקבלות והשיחות, ואי אפשר לבטל אותה. נא להזין את הסיסמה כדי לאשר.',
