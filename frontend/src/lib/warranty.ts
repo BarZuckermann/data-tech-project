@@ -85,8 +85,14 @@ export function statusLabel(item: WarrantyItem): string {
     case 'active':
       return t('status.active');
     default:
-      return left === 1 ? t('status.dayLeft') : t('status.daysLeft', { count: left });
+      return daysLeftLabel(left);
   }
+}
+
+/** "Warranty ends today", "1 day left" or "18 days left". For warranties that have not ended. */
+export function daysLeftLabel(left: number): string {
+  if (left === 0) return t('status.endsToday');
+  return left === 1 ? t('status.dayLeft') : t('status.daysLeft', { count: left });
 }
 
 /** Fraction of the warranty period already used (0..1), for the progress bar. */

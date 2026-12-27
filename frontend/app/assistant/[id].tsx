@@ -9,7 +9,7 @@ import { Button, Disclaimer, LanguageToggle } from '../../src/components/ui';
 import { ClaimResult, disclaimer, hasHebrew } from '../../src/lib/mockAI';
 import { api } from '../../src/lib/api';
 import { getLang } from '../../src/i18n';
-import { daysLeft, formatDate, today, toISO } from '../../src/lib/warranty';
+import { daysLeft, daysLeftLabel, formatDate, today, toISO } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, StringKey, t, useLang } from '../../src/i18n';
 import { motionAllowed, useAdjustments } from '../../src/lib/accessibility';
@@ -244,7 +244,7 @@ export default function Assistant() {
             name: item.name,
             date: formatDate(item.purchaseDate),
             months: item.warrantyMonths,
-            left: left < 0 ? t('ai.expired') : left === 1 ? t('status.dayLeft') : t('status.daysLeft', { count: left }),
+            left: left < 0 ? t('ai.expired') : daysLeftLabel(left),
           })}
         </Text>
       </View>

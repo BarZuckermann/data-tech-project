@@ -69,9 +69,11 @@ export default function ItemDetail() {
           <Text style={s.coverageText}>
             {left < 0
               ? t('item.ended', { date: formatDate(item.endDate) })
-              : left === 1
-                ? t('item.endsOne', { date: formatDate(item.endDate) })
-                : t('item.endsMany', { date: formatDate(item.endDate), count: left })}
+              : left === 0
+                ? t('status.endsToday')
+                : left === 1
+                  ? t('item.endsOne', { date: formatDate(item.endDate) })
+                  : t('item.endsMany', { date: formatDate(item.endDate), count: left })}
           </Text>
         </View>
 
