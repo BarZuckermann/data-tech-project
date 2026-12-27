@@ -5,13 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../../src/store/items';
-import { Button, Disclaimer } from '../../src/components/ui';
+import { Button, Disclaimer, LanguageToggle } from '../../src/components/ui';
 import { ClaimResult, disclaimer, hasHebrew } from '../../src/lib/mockAI';
 import { api } from '../../src/lib/api';
 import { getLang } from '../../src/i18n';
 import { daysLeft, formatDate, today, toISO } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
-import { backIcon, t } from '../../src/i18n';
+import { backIcon, StringKey, t, useLang } from '../../src/i18n';
 import { goBack } from '../../src/lib/nav';
 
 /** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
@@ -19,7 +19,7 @@ const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr
 
 type Message =
   | { id: number; role: 'user'; text: string }
-  | { id: number; role: 'ai'; text?: string; result?: ClaimResult };
+  | { id: number; role: 'ai'; textKey?: StringKey; result?: ClaimResult };
 
 /** A message as the backend keeps it (backend/src/messages.ts). */
 type SavedMessage = { role: 'user'; text: string } | { role: 'ai'; result: ClaimResult };
@@ -29,6 +29,7 @@ const QUICK_REPLIES = ['ai.quick.noPower', 'ai.quick.dropped', 'ai.quick.water',
 
 // Screen 6: Warranty AI Assistant & Claim Drafter
 export default function Assistant() {
+  useLang(); // re-render in the new language when it changes
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getItem } = useItems();
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function Assistant() {
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { id: 0, role: 'ai', text: t('ai.greeting') },
+    { id: 0, role: 'ai', textKey: 'ai.greeting' },
   ]);
 
   // Load the item's earlier conversation. Saving waits for it, so a new message is never shown twice.
@@ -88,7 +89,7 @@ export default function Assistant() {
           .then(() => api(`/api/items/${item.id}/messages`, { method: 'POST', body: { text, result } }))
           .catch(() => {}); // Not saved: the answer is still on the screen.
       })
-      .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', text: t('db.error') }]))
+      .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', textKey: 'db.error' }]))
       .finally(() => setThinking(false));
   };
 
@@ -105,7 +106,7 @@ export default function Assistant() {
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{t('ai.title')}</Text>
-        <View style={{ width: 24 }} />
+        <LanguageToggle />
       </View>
 
       <View style={s.context}>
@@ -129,9 +130,9 @@ export default function Assistant() {
               </View>
             ) : (
               <View key={m.id} style={{ marginBottom: 12 }}>
-                {m.text ? (
+                {m.textKey ? (
                   <View style={s.aiBubble}>
-                    <Text style={s.aiText}>{m.text}</Text>
+                    <Text style={s.aiText}>{t(m.textKey)}</Text>
                   </View>
                 ) : null}
                 {m.result ? <ResultCards result={m.result} /> : null}
@@ -237,7 +238,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   missing: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center', marginTop: 60 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
-  headerTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  headerTitle: { flex: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   context: {
     flexDirection: 'row',
     alignItems: 'center',

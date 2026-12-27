@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { Button, LanguageToggle } from '../src/components/ui';
-import { t } from '../src/i18n';
+import { t, useLang } from '../src/i18n';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 type Mode = 'signIn' | 'signUp';
@@ -26,6 +26,7 @@ const MIN_PASSWORD = 8;
 
 // Sign in / create account. Every user must authenticate before reaching the vault.
 export default function SignIn() {
+  const { lang } = useLang(); // re-render in the new language when it changes
   const { user, signIn, signUp } = useAuth();
   const { accepted } = useItems();
   const [mode, setMode] = useState<Mode>('signIn');
@@ -35,6 +36,7 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [lang]); // its text is in the previous language
 
   if (!accepted) return <Redirect href="/" />;
   if (user) return <Redirect href="/home" />;

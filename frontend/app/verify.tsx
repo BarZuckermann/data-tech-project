@@ -4,15 +4,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../src/store/items';
-import { Button } from '../src/components/ui';
+import { Button, LanguageToggle } from '../src/components/ui';
 import { scanReceipt } from '../src/lib/scan';
 import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
-import { backIcon, t } from '../src/i18n';
+import { backIcon, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
 
 // Screen 3: Scan Preview & Data Verification. Also used to edit an existing item (?id=...).
 export default function Verify() {
+  useLang(); // re-render in the new language when it changes
   const { uri, mime, id } = useLocalSearchParams<{ uri?: string; mime?: string; id?: string }>();
   const { getItem, addItem, updateItem } = useItems();
   const router = useRouter();
@@ -127,7 +128,7 @@ export default function Verify() {
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{existing ? t('verify.edit') : hasReceipt ? t('verify.check') : t('verify.manual')}</Text>
-        <View style={{ width: 24 }} />
+        <LanguageToggle />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -325,7 +326,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
-  headerTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  headerTitle: { flex: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },
   preview: { height: 220, backgroundColor: '#EDEDEA', borderRadius: radius.card, overflow: 'hidden', marginBottom: 14 },
   image: { width: '100%', height: 220 },
