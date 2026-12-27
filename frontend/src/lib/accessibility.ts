@@ -47,7 +47,7 @@ html.a11y-contrast ::placeholder { color: #444444 !important; opacity: 1 !import
 html.a11y-contrast :is([role="button"], [role="checkbox"], [role="tab"], button) { outline: 1px solid #000000; }
 html.a11y-gray { filter: grayscale(1); }
 html.a11y-links :is([role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], a, button) { outline: 2px solid var(--c-primary, #2F5D50); outline-offset: 2px; }
-html.a11y-links :is([role="button"], [role="link"], [role="tab"], a, button) [dir="auto"] { text-decoration: underline !important; }
+html.a11y-links :is([role="button"], [role="link"], [role="tab"], a, button) [dir="auto"]:not([style*="ionicons" i]) { text-decoration: underline !important; }
 html.a11y-font { --f-headline: Arial, sans-serif; --f-body: Arial, sans-serif; --f-medium: Arial, sans-serif; --f-semi: Arial, sans-serif; }
 html.a11y-spacing :is([dir="auto"], input, textarea) { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.6 !important; }
 html.a11y-still *, html.a11y-still *::before, html.a11y-still *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Logo } from '../src/components/Logo';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { ItemCard, IconButton, LanguageToggle } from '../src/components/ui';
 import { t, useLang } from '../src/i18n';
 import { expiringSoon, statusLabel, today, toISO } from '../src/lib/warranty';
 import { playSound } from '../src/lib/sounds';
+import { useAdjustments } from '../src/lib/accessibility';
 import { useBanner } from '../src/components/Banner';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
@@ -20,6 +21,8 @@ export default function Home() {
   const { items, accepted, error, reload } = useItems();
   const { user } = useAuth();
   const router = useRouter();
+  // The top bar takes two lines when it does not fit in one: a narrow phone, or large text.
+  const narrow = (useWindowDimensions().width * 100) / useAdjustments().textSize < 380;
 
   const expiring = expiringSoon(items);
   const showBanner = useBanner();
@@ -55,9 +58,9 @@ export default function Home() {
 
   return (
     <SafeAreaView style={s.root}>
-      <View style={s.topBar}>
+      <View style={[s.topBar, narrow && { flexWrap: 'wrap', rowGap: 6 }]}>
         <Logo size={30} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', maxWidth: '100%' }}>
+        <View style={[{ flexDirection: 'row', alignItems: 'center' }, narrow && { flexWrap: 'wrap', maxWidth: '100%' }]}>
           <LanguageToggle style={{ marginHorizontal: 4 }} />
           <IconButton name="notifications-outline" label={t('home.reminders')} dot={expiring.length > 0} onPress={() => router.push('/reminders')} />
           <IconButton
@@ -137,7 +140,7 @@ export default function Home() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   topBar: {
-    flexDirection: 'row', flexWrap: 'wrap', rowGap: 6,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
