@@ -8,7 +8,8 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 ## Branches
 
 - `main`: the stable, approved version. Don't work on it directly.
-- `dev`: day-to-day work. New changes are committed here and merged into `main` only after the user approves.
+- `dev`: day-to-day work, merged into `main` only after approval.
+- Team workflow: branch from `dev` (`feature/<name>`), open a Pull Request into `dev`, and ask BarZuckermann to review (Noa reviews Bar's PRs). A merge into `dev` deploys Railway `dev`; a merge into `main` deploys production.
 
 ## Files
 
@@ -18,6 +19,20 @@ The repository is public on GitHub: `BarZuckermann/data-tech-project`.
 | `Covered-AI-Stitch-Screens.md` | Detailed spec of the 7 screens in Stitch, sample data, user flow, and each screen's ID and status |
 | `ACCESSIBILITY.md` | Accessibility requirements under Israeli law (IS 5568 / WCAG 2.0 AA), per-screen checklist and draft accessibility statement |
 | `stitch-screens/` | PNG of each screen (0–6), named `<number>-<name>.png` |
+| `frontend/` | The Expo (React Native + TypeScript + Expo Router) app, built for the web. Screens in `frontend/app/`, logic and theme in `frontend/src/` |
+| `backend/` | Node API (Hono + TypeScript): items per user, the assistant, migrations in `backend/db/migrations/` |
+
+## The app (`frontend/` + `backend/`)
+
+- Railway: environments `production` (branch `main`) and `dev` (branch `dev`), each with services `frontend` and `backend`. Neon branches `production` and `dev` match them. See README → Environments.
+- Database changes go in a new `backend/db/migrations/NNN_name.sql`; never edit one that has shipped.
+
+- Run locally: see README → Running locally (backend on port 3000, then `npx expo start --web` in `frontend/`). Typecheck with `npm run typecheck` in the folder you changed.
+- Items and chats are stored per user in Neon through the backend. Receipt scanning calls Gemini from the backend (`backend/src/scan.ts`); the assistant asks Gemini too (`backend/src/gemini.ts`) and falls back to keywords (`backend/src/assistant.ts`).
+- Secrets live only in Railway variables and in git-ignored `backend/.env.local` (`DATABASE_URL`, `GEMINI_API_KEY`). Never put a key in the code or in a commit.
+- "Today" is the real date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample data in `backend/src/seed.ts` has fixed dates; the Stitch screens show it as of Nov 14, 2026. Keep the seed data consistent with the Stitch sample data below.
+- Design tokens live in `frontend/src/theme.ts`; keep them in sync with the Stitch design system.
+- The Expo SDK is new: check https://docs.expo.dev before using an Expo API from memory (see `frontend/AGENTS.md`).
 
 ## Working rules
 
