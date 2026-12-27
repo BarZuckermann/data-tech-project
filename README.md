@@ -131,7 +131,7 @@ npx expo start --web
 | `PATCH` | `/api/items/:id/messages/:messageId` | `{ mentionRepeat }` → whether the letter mentions the earlier fault |
 | `DELETE` | `/api/account` | Delete the signed-in user and all of their data |
 | `POST` | `/api/assistant` | `{ itemId, description, lang, today }` → coverage verdict and claim letter |
-| `POST` | `/api/scan` | `{ image, mimeType? }` (base64 or data URL) → `{ productName, brand, purchaseDate, warrantyMonths }` read by Gemini; `null` where not found |
+| `POST` | `/api/scan` | `{ image, mimeType? }` (base64 or data URL) → `{ productName, brand, purchaseDate, warrantyMonths, store, price }` read by Gemini; `null` where not found |
 
 Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: Bearer <Neon Auth JWT>`.
 

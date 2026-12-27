@@ -6,6 +6,8 @@ export type ScanResult = {
   brand: string | null;
   purchaseDate: string | null;
   warrantyMonths: number | null;
+  store: string | null;
+  price: number | null;
 };
 
 const SCANNABLE = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];

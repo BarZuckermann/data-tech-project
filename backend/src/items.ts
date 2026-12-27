@@ -11,6 +11,8 @@ export type Item = {
   model?: string;
   serial?: string;
   store?: string;
+  /** Price paid, in shekels. */
+  price?: number;
   purchaseDate: string;
   warrantyMonths: number;
   endDate: string;
@@ -26,6 +28,7 @@ type Row = {
   model: string | null;
   serial: string | null;
   store: string | null;
+  price: string | null; // numeric comes back as a string
   purchase_date: string;
   warranty_months: number;
   end_date: string;
@@ -35,7 +38,7 @@ type Row = {
 };
 
 // Dates come back as YYYY-MM-DD strings (to_char), never as JS Dates shifted by time zones.
-const COLUMNS = `id, name, brand, model, serial, store,
+const COLUMNS = `id, name, brand, model, serial, store, price,
   to_char(purchase_date, 'YYYY-MM-DD') AS purchase_date, warranty_months,
   to_char(end_date, 'YYYY-MM-DD') AS end_date, archived, receipt_uri, receipt_mime`;
 
@@ -47,6 +50,7 @@ export function fromRow(r: Row): Item {
     model: r.model ?? undefined,
     serial: r.serial ?? undefined,
     store: r.store ?? undefined,
+    price: r.price === null ? undefined : Number(r.price),
     purchaseDate: r.purchase_date,
     warrantyMonths: r.warranty_months,
     endDate: r.end_date,
@@ -82,6 +86,15 @@ function parseItem(body: Record<string, unknown>, partial: boolean): { values: R
       const v = text(body[key], 10);
       if (!v || !ISO_DATE.test(v)) return { error: `${key} must be YYYY-MM-DD` };
       values[col] = v;
+    }
+  }
+  if (!partial || has('price')) {
+    const raw = body.price;
+    if (raw === undefined || raw === null || raw === '') values.price = null;
+    else {
+      const p = Number(raw);
+      if (!Number.isFinite(p) || p < 0 || p > 10_000_000) return { error: 'price must be a number from 0 to 10,000,000' };
+      values.price = Math.round(p * 100) / 100;
     }
   }
   if (!partial || has('warrantyMonths')) {

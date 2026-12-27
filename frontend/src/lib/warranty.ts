@@ -7,6 +7,8 @@ export type WarrantyItem = {
   model?: string;
   serial?: string;
   store?: string;
+  /** Price paid, in shekels. */
+  price?: number | null;
   purchaseDate: string; // YYYY-MM-DD
   warrantyMonths: number;
   endDate: string; // YYYY-MM-DD
