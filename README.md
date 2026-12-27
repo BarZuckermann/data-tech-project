@@ -125,8 +125,9 @@ npx expo start --web
 | `POST` | `/api/items` | Add an item |
 | `PATCH` | `/api/items/:id` | Update an item (any subset of fields) |
 | `DELETE` | `/api/items/:id` | Delete an item, with its chat |
-| `GET` | `/api/items/:id/messages` | The item's saved assistant chat (latest 100 messages) |
-| `POST` | `/api/items/:id/messages` | `{ text, result }` → save a question and its answer |
+| `GET` | `/api/items/:id/messages` | The item's saved assistant chat (latest 100 messages), with each message's conversation and fault |
+| `POST` | `/api/items/:id/messages` | `{ text, result, conversation }` → save a question and its answer |
+| `PATCH` | `/api/items/:id/messages/:messageId` | `{ mentionRepeat }` → whether the letter mentions the earlier fault |
 | `POST` | `/api/assistant` | `{ itemId, description, lang, today }` → coverage verdict and claim letter |
 | `POST` | `/api/scan` | `{ image, mimeType? }` (base64 or data URL) → `{ productName, brand, purchaseDate, warrantyMonths }` read by Gemini; `null` where not found |
 
@@ -135,7 +136,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 ### Prototype notes
 
 - **Hebrew and English.** The language button at the top of every screen switches the whole app, right-to-left in Hebrew, and keeps what the user has typed. The assistant understands both languages and answers in the one chosen in the app. Texts live in `frontend/src/i18n/strings.ts`.
-- **Assistant.** A keyword-based stand-in (`backend/src/assistant.ts`); swap `evaluateClaim` for a model call later. Quick-reply buttons send common faults in one tap, and each item's chat is saved in Neon and loaded again.
+- **Assistant.** A keyword-based stand-in (`backend/src/assistant.ts`); swap `evaluateClaim` for a model call later. Quick-reply buttons send common faults in one tap, and each item's chat is saved in Neon and loaded again. The chat is split into one conversation per fault: a new one starts after 30 quiet days or with the "New issue" button. From the second fault on, the assistant asks whether the claim letter should mention the earlier one.
 - **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos). When the receipt states no warranty period, a dialog offers the 12-month default, typing it in, or leaving it empty for now.
 - **Add-item form.** Clear errors for an empty name or brand, a bad or future purchase date, and a missing warranty. Product-type chips (phone, computer, TV, large or small appliance, other) suggest a warranty length.
 - **Real date.** "Today" is the date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample items have fixed dates, so their days left differ from the Stitch screens, which show Nov 14, 2026.
