@@ -17,12 +17,53 @@ import { goBack } from '../../src/lib/nav';
 /** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
 const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' });
 
-type Message =
-  | { id: number; role: 'user'; text: string }
-  | { id: number; role: 'ai'; textKey?: StringKey; result?: ClaimResult };
+type Content = { role: 'user'; text: string } | { role: 'ai'; textKey?: StringKey; result?: ClaimResult };
+type Fault = { number: number; text: string };
+type Extra = {
+  /** The item's chat is split into conversations, one per fault: 1, 2, 3… */
+  conversation: number;
+  createdAt: string;
+  /** The backend's id, once saved. */
+  savedId?: string;
+  /** The fault this message's conversation is about, for messages loaded from the backend. */
+  fault?: Fault;
+};
+type Message = Content & Extra & { id: number };
 
 /** A message as the backend keeps it (backend/src/messages.ts). */
-type SavedMessage = { role: 'user'; text: string } | { role: 'ai'; result: ClaimResult };
+type SavedMessage = Content & Extra;
+
+/** A message after this many quiet days starts a new conversation. Same number in backend/src/messages.ts. */
+const NEW_CONVERSATION_DAYS = 30;
+const HISTORY_TIMEOUT_MS = 8000;
+
+type Conversation = { conversation: number; messages: Message[]; fault?: Fault };
+
+/** Groups the messages by conversation and numbers the faults: conversations where the assistant understood the problem. */
+function groupConversations(messages: Message[]): Conversation[] {
+  const groups: Conversation[] = [];
+  for (const m of messages) {
+    const last = groups[groups.length - 1];
+    if (last?.conversation === m.conversation) last.messages.push(m);
+    else groups.push({ conversation: m.conversation, messages: [m] });
+  }
+  let count = 0;
+  for (const g of groups) {
+    g.fault = g.messages.find((m) => m.fault)?.fault;
+    if (!g.fault) {
+      const answer = g.messages.findIndex((m) => m.role === 'ai' && m.result && m.result.verdict !== 'unclear');
+      const question = g.messages[answer - 1];
+      if (answer >= 0) g.fault = { number: count + 1, text: question?.role === 'user' ? question.text : '' };
+    }
+    count = g.fault?.number ?? count;
+  }
+  return groups;
+}
+
+/** The answer after the user chose whether the letter mentions the earlier fault. */
+function withChoice({ letterRepeat, ...result }: ClaimResult, mentionRepeat: boolean): ClaimResult {
+  return { ...result, letter: mentionRepeat ? letterRepeat : result.letter, mentionRepeat };
+}
 
 /** Common faults offered as one-tap messages. The texts must match the keywords in backend/src/assistant.ts. */
 const QUICK_REPLIES = ['ai.quick.noPower', 'ai.quick.dropped', 'ai.quick.water', 'ai.quick.noise', 'ai.quick.crackedScreen'] as const;
@@ -38,30 +79,47 @@ export default function Assistant() {
 
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 0, role: 'ai', textKey: 'ai.greeting' },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  /** The conversation new messages belong to. Unknown when the history did not load: the backend then decides. */
+  const [current, setCurrent] = useState<number>();
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState<number[]>([]);
+  const nextId = useRef(0);
+  /** The saving of each answer of this visit, by message id. */
+  const saving = useRef(new Map<number, Promise<string | undefined>>());
 
-  // Load the item's earlier conversation. Saving waits for it, so a new message is never shown twice.
+  // Load the item's earlier conversations. Sending waits for them, to know whether this is a new fault.
   const itemId = item?.id;
-  const historyLoaded = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     if (!itemId) return;
     let active = true;
-    historyLoaded.current = api<SavedMessage[]>(`/api/items/${itemId}/messages`)
+    const done = () => active && setLoading(false);
+    const timer = setTimeout(() => {
+      done(); // The chat also works without its history.
+      active = false;
+    }, HISTORY_TIMEOUT_MS);
+    api<SavedMessage[]>(`/api/items/${itemId}/messages`)
       .then((saved) => {
-        // Negative ids keep them apart from the messages of this visit. The greeting stays first.
-        if (active) setMessages((m) => [m[0], ...saved.map((msg, i) => ({ ...msg, id: i - saved.length })), ...m.slice(1)]);
+        if (!active) return;
+        const last = saved[saved.length - 1];
+        const quiet = last && Date.now() - Date.parse(last.createdAt) > NEW_CONVERSATION_DAYS * 86_400_000;
+        setMessages(saved.map((m) => ({ ...m, id: nextId.current++ })));
+        setCurrent(last ? last.conversation + (quiet ? 1 : 0) : 1);
       })
-      .catch(() => {}); // The chat also works without its history.
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(timer);
+        done();
+      });
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [itemId]);
 
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
-  }, [messages, thinking]);
+  }, [messages.length, thinking, current]);
 
   if (!item) {
     return (
@@ -73,29 +131,79 @@ export default function Assistant() {
   }
 
   const left = daysLeft(item);
-  const send = (message: string) => {
-    const text = message.trim();
-    if (!text || thinking) return;
-    setMessages((m) => [...m, { id: m.length, role: 'user', text }]);
-    setThinking(true);
-    // The assistant runs on the backend (backend/src/assistant.ts).
-    api<ClaimResult>('/api/assistant', {
-      method: 'POST',
-      body: { itemId: item.id, description: text, lang: getLang(), today: toISO(today()) },
-    })
-      .then((result) => {
-        setMessages((m) => [...m, { id: m.length, role: 'ai', result }]);
-        void historyLoaded.current
-          .then(() => api(`/api/items/${item.id}/messages`, { method: 'POST', body: { text, result } }))
-          .catch(() => {}); // Not saved: the answer is still on the screen.
-      })
-      .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', textKey: 'db.error' }]))
-      .finally(() => setThinking(false));
+  const busy = thinking || loading;
+  const conversation = current ?? 1;
+  const groups = groupConversations(messages);
+  const past = groups.filter((g) => g.conversation !== conversation);
+  const active = groups.find((g) => g.conversation === conversation)?.messages ?? [];
+
+  const add = (content: Content): number => {
+    const message: Message = { ...content, id: nextId.current++, conversation, createdAt: new Date().toISOString() };
+    setMessages((m) => [...m, message]);
+    return message.id;
   };
 
+  const send = async (message: string) => {
+    const text = message.trim();
+    if (!text || busy) return;
+    add({ role: 'user', text });
+    setThinking(true);
+    try {
+      await Promise.all(saving.current.values()); // earlier faults are read from the saved chat
+      // The assistant runs on the backend (backend/src/assistant.ts).
+      let result = await api<ClaimResult>('/api/assistant', {
+        method: 'POST',
+        body: {
+          itemId: item.id,
+          description: text,
+          lang: getLang(),
+          today: toISO(today()),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          conversation: current,
+        },
+      });
+      // Ask about the earlier fault once per conversation.
+      const chosen = active.map((m) => (m.role === 'ai' ? m.result?.mentionRepeat : undefined)).find((v) => v !== undefined);
+      if (result.letterRepeat && chosen !== undefined) result = withChoice(result, chosen);
+      const id = add({ role: 'ai', result });
+      saving.current.set(
+        id,
+        api<{ savedId?: string }>(`/api/items/${item.id}/messages`, { method: 'POST', body: { text, result, conversation: current } })
+          .then((r) => r.savedId)
+          .catch(() => undefined), // Not saved: the answer is still on the screen.
+      );
+    } catch {
+      add({ role: 'ai', textKey: 'db.error' });
+    } finally {
+      setThinking(false);
+    }
+  };
+
+  const chooseRepeat = async (m: Message, mentionRepeat: boolean) => {
+    setMessages((all) => all.map((x) => (x.id === m.id && x.role === 'ai' && x.result ? { ...x, result: withChoice(x.result, mentionRepeat) } : x)));
+    const savedId = m.savedId ?? (await saving.current.get(m.id));
+    if (savedId) await api(`/api/items/${item.id}/messages/${savedId}`, { method: 'PATCH', body: { mentionRepeat } }).catch(() => {});
+  };
+
+  const renderMessage = (m: Message) =>
+    m.role === 'user' ? (
+      <View key={m.id} style={s.userBubble}>
+        <Text style={[s.userText, dir(hasHebrew(m.text))]}>{m.text}</Text>
+      </View>
+    ) : (
+      <View key={m.id} style={{ marginBottom: 12 }}>
+        {m.textKey ? (
+          <View style={s.aiBubble}>
+            <Text style={s.aiText}>{t(m.textKey)}</Text>
+          </View>
+        ) : null}
+        {m.result ? <ResultCards result={m.result} onChooseRepeat={(yes) => chooseRepeat(m, yes)} /> : null}
+      </View>
+    );
+
   const sendInput = () => {
-    if (!input.trim() || thinking) return;
-    send(input);
+    if (!input.trim() || busy) return;
+    void send(input);
     setInput('');
   };
 
@@ -123,23 +231,46 @@ export default function Assistant() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroller} contentContainerStyle={s.chat} keyboardShouldPersistTaps="handled">
-          {messages.map((m) =>
-            m.role === 'user' ? (
-              <View key={m.id} style={s.userBubble}>
-                <Text style={[s.userText, dir(hasHebrew(m.text))]}>{m.text}</Text>
-              </View>
-            ) : (
-              <View key={m.id} style={{ marginBottom: 12 }}>
-                {m.textKey ? (
-                  <View style={s.aiBubble}>
-                    <Text style={s.aiText}>{t(m.textKey)}</Text>
+          <View style={[s.aiBubble, { marginBottom: 12 }]}>
+            <Text style={s.aiText}>{t('ai.greeting')}</Text>
+          </View>
+          {past.map((g) => {
+            const expanded = open.includes(g.conversation);
+            const title = g.fault ? t('ai.fault', { n: g.fault.number }) : t('ai.earlierChat');
+            const date = formatDate(toISO(new Date(g.messages[0].createdAt)));
+            return (
+              <View key={g.conversation}>
+                <Pressable
+                  onPress={() => setOpen((o) => (expanded ? o.filter((n) => n !== g.conversation) : [...o, g.conversation]))}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  style={({ pressed }) => [s.faultHeader, pressed && { opacity: 0.7 }]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.faultTitle}>{`${title} · ${date}`}</Text>
+                    {g.fault?.text ? <Text style={s.faultText} numberOfLines={1}>{g.fault.text}</Text> : null}
                   </View>
-                ) : null}
-                {m.result ? <ResultCards result={m.result} /> : null}
+                  <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+                </Pressable>
+                {expanded ? g.messages.map(renderMessage) : null}
               </View>
-            ),
-          )}
+            );
+          })}
+          {past.length > 0 ? (
+            <View style={s.divider}>
+              <View style={s.dividerLine} />
+              <Text style={s.dividerText}>{t('ai.currentFault')}</Text>
+              <View style={s.dividerLine} />
+            </View>
+          ) : null}
+          {active.map(renderMessage)}
           {thinking ? <Text style={s.thinking}>{t('ai.thinking')}</Text> : null}
+          {current !== undefined && !busy && active.some((m) => m.role === 'ai' && m.result) ? (
+            <Pressable onPress={() => setCurrent(current + 1)} accessibilityRole="button" style={({ pressed }) => [s.newFault, pressed && { opacity: 0.7 }]}>
+              <Ionicons name="add" size={18} color={colors.primary} />
+              <Text style={s.editLinkText}>{t('ai.newFault')}</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
 
         <View style={s.quickReplies}>
@@ -147,9 +278,9 @@ export default function Assistant() {
             <Pressable
               key={key}
               onPress={() => send(t(key))}
-              disabled={thinking}
+              disabled={busy}
               accessibilityRole="button"
-              style={({ pressed }) => [s.quickReply, pressed && { backgroundColor: colors.badge.active.bg }, thinking && { opacity: 0.4 }]}
+              style={({ pressed }) => [s.quickReply, pressed && { backgroundColor: colors.badge.active.bg }, busy && { opacity: 0.4 }]}
             >
               <Text style={s.quickReplyText}>{t(key)}</Text>
             </Pressable>
@@ -169,10 +300,10 @@ export default function Assistant() {
           />
           <Pressable
             onPress={sendInput}
-            disabled={!input.trim() || thinking}
+            disabled={!input.trim() || busy}
             accessibilityRole="button"
             accessibilityLabel={t('ai.send')}
-            style={[s.send, (!input.trim() || thinking) && { opacity: 0.4 }]}
+            style={[s.send, (!input.trim() || busy) && { opacity: 0.4 }]}
           >
             <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
           </Pressable>
@@ -183,9 +314,34 @@ export default function Assistant() {
   );
 }
 
-function ResultCards({ result }: { result: ClaimResult }) {
+function ResultCards({ result, onChooseRepeat }: { result: ClaimResult; onChooseRepeat: (mention: boolean) => void }) {
   const tone = result.verdict === 'covered' ? colors.badge.active : result.verdict === 'unclear' ? colors.badge.soon : colors.badge.expired;
-  const [letter, setLetter] = useState(result.letter ?? '');
+  return (
+    <>
+      <View style={s.card}>
+        <View style={[s.pill, { backgroundColor: tone.bg }]}>
+          <Text style={[s.pillText, { color: tone.fg }]}>{result.title}</Text>
+        </View>
+        <Text style={[s.cardBody, dir(result.lang === 'he')]}>{result.explanation}</Text>
+      </View>
+
+      {result.letterRepeat ? (
+        <View style={s.card}>
+          <Text style={s.cardBody}>{t('ai.repeat.question', { n: result.faultNumber ?? 2 })}</Text>
+          <View style={s.repeatActions}>
+            <Button label={t('ai.repeat.yes')} onPress={() => onChooseRepeat(true)} style={{ flex: 1 }} />
+            <Button label={t('ai.repeat.no')} variant="secondary" onPress={() => onChooseRepeat(false)} style={{ flex: 1 }} />
+          </View>
+        </View>
+      ) : result.letter ? (
+        <LetterCard text={result.letter} lang={result.lang} />
+      ) : null}
+    </>
+  );
+}
+
+function LetterCard({ text, lang }: { text: string; lang: ClaimResult['lang'] }) {
+  const [letter, setLetter] = useState(text);
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -199,38 +355,27 @@ function ResultCards({ result }: { result: ClaimResult }) {
   };
 
   return (
-    <>
-      <View style={s.card}>
-        <View style={[s.pill, { backgroundColor: tone.bg }]}>
-          <Text style={[s.pillText, { color: tone.fg }]}>{result.title}</Text>
-        </View>
-        <Text style={[s.cardBody, dir(result.lang === 'he')]}>{result.explanation}</Text>
+    <View style={s.card}>
+      <Text style={s.cardTitle}>{lang === 'he' ? 'טיוטת מכתב תביעה' : 'Draft claim letter'}</Text>
+      {editing ? (
+        <TextInput value={letter} onChangeText={setLetter} multiline style={[s.letterInput, dir(lang === 'he')]} accessibilityLabel={t('ai.letterLabel')} />
+      ) : (
+        <Text style={[s.letter, dir(lang === 'he')]}>{letter}</Text>
+      )}
+      <View style={s.letterActions}>
+        <Button
+          label={copied ? t('ai.copied') : t('ai.copy')}
+          icon={copied ? 'checkmark' : 'copy-outline'}
+          onPress={copy}
+          style={{ flex: 1 }}
+        />
+        <Pressable onPress={() => setEditing((e) => !e)} accessibilityRole="button" style={s.editLink}>
+          <Text style={s.editLinkText}>{editing ? t('ai.done') : t('ai.editDraft')}</Text>
+        </Pressable>
       </View>
-
-      {result.letter ? (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>{result.lang === 'he' ? 'טיוטת מכתב תביעה' : 'Draft claim letter'}</Text>
-          {editing ? (
-            <TextInput value={letter} onChangeText={setLetter} multiline style={[s.letterInput, dir(result.lang === 'he')]} accessibilityLabel={t('ai.letterLabel')} />
-          ) : (
-            <Text style={[s.letter, dir(result.lang === 'he')]}>{letter}</Text>
-          )}
-          <View style={s.letterActions}>
-            <Button
-              label={copied ? t('ai.copied') : t('ai.copy')}
-              icon={copied ? 'checkmark' : 'copy-outline'}
-              onPress={copy}
-              style={{ flex: 1 }}
-            />
-            <Pressable onPress={() => setEditing((e) => !e)} accessibilityRole="button" style={s.editLink}>
-              <Text style={s.editLinkText}>{editing ? t('ai.done') : t('ai.editDraft')}</Text>
-            </Pressable>
-          </View>
-          {copyFailed ? <Text style={s.copyFailed} accessibilityRole="alert">{t('ai.copyFailed')}</Text> : null}
-          <Disclaimer text={disclaimer(result.lang)} style={{ marginTop: 10 }} />
-        </View>
-      ) : null}
-    </>
+      {copyFailed ? <Text style={s.copyFailed} accessibilityRole="alert">{t('ai.copyFailed')}</Text> : null}
+      <Disclaimer text={disclaimer(lang)} style={{ marginTop: 10 }} />
+    </View>
   );
 }
 
@@ -265,6 +410,14 @@ const s = StyleSheet.create({
   letterInput: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text, lineHeight: 20, backgroundColor: colors.canvas, borderRadius: 8, padding: 12, minHeight: 220, textAlignVertical: 'top' },
   letterActions: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 14 },
   copyFailed: { fontFamily: fonts.body, fontSize: 13, color: colors.badge.expired.fg, marginTop: 10 },
+  repeatActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  faultHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 12 },
+  faultTitle: { fontFamily: fonts.semi, fontSize: 14, color: colors.text },
+  faultText: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, marginBottom: 16 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  newFault: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 10 },
   editLink: { paddingHorizontal: 6, paddingVertical: 10 },
   editLinkText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
   quickReplies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 8, maxWidth: 560, width: '100%', alignSelf: 'center' },
