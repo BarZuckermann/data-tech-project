@@ -26,7 +26,7 @@ Find the main product that was bought and return:
 - productName: the product's name as a person would say it (e.g. "Dyson V15 vacuum"), not a SKU code.
 - brand: the manufacturer (e.g. "Samsung"), not the shop.
 - purchaseDate: the purchase date as YYYY-MM-DD. Receipts from Israel write dates day first (DD/MM/YY).
-- warrantyMonths: the warranty length in months if the receipt states it, otherwise 12.
+- warrantyMonths: the warranty length in months only if the receipt states it, otherwise null.
 Use null for anything you cannot find. Do not guess a product or a date.`;
 
 // Gemini's structured output: it must answer with exactly these fields.
@@ -76,11 +76,12 @@ async function readReceipt(image: { data: string; mimeType: string }): Promise<S
       contents: [{ parts: [{ inline_data: { mime_type: image.mimeType, data: image.data } }, { text: PROMPT }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, temperature: 0 },
     }),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(60_000), // a large photo can take a while
   });
   if (!res.ok) {
-    // Log the status only: the response can echo request details.
-    throw new Error(`Gemini answered ${res.status}`);
+    // Log the status and Google's short reason only: never the request.
+    const reason = ((await res.json().catch(() => null)) as { error?: { status?: string } } | null)?.error?.status;
+    throw new Error(`Gemini answered ${res.status}${reason ? ` (${reason})` : ''}`);
   }
   const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const textOut = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
