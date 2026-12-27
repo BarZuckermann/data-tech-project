@@ -124,7 +124,9 @@ npx expo start --web
 | `GET` | `/api/items` | The user's items (a new account gets the sample items once) |
 | `POST` | `/api/items` | Add an item |
 | `PATCH` | `/api/items/:id` | Update an item (any subset of fields) |
-| `DELETE` | `/api/items/:id` | Delete an item |
+| `DELETE` | `/api/items/:id` | Delete an item, with its chat |
+| `GET` | `/api/items/:id/messages` | The item's saved assistant chat (latest 100 messages) |
+| `POST` | `/api/items/:id/messages` | `{ text, result }` → save a question and its answer |
 | `POST` | `/api/assistant` | `{ itemId, description, lang, today }` → coverage verdict and claim letter |
 | `POST` | `/api/scan` | `{ image, mimeType? }` (base64 or data URL) → `{ productName, brand, purchaseDate, warrantyMonths }` read by Gemini; `null` where not found |
 

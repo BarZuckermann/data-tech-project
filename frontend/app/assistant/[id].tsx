@@ -20,6 +20,9 @@ type Message =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'ai'; text?: string; result?: ClaimResult };
 
+/** A message as the backend keeps it (backend/src/messages.ts). */
+type SavedMessage = { role: 'user'; text: string } | { role: 'ai'; result: ClaimResult };
+
 /** Common faults offered as one-tap messages. The texts must match the keywords in backend/src/assistant.ts. */
 const QUICK_REPLIES = ['ai.quick.noPower', 'ai.quick.dropped', 'ai.quick.water', 'ai.quick.noise', 'ai.quick.crackedScreen'] as const;
 
@@ -36,6 +39,23 @@ export default function Assistant() {
   const [messages, setMessages] = useState<Message[]>([
     { id: 0, role: 'ai', text: t('ai.greeting') },
   ]);
+
+  // Load the item's earlier conversation. Saving waits for it, so a new message is never shown twice.
+  const itemId = item?.id;
+  const historyLoaded = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    if (!itemId) return;
+    let active = true;
+    historyLoaded.current = api<SavedMessage[]>(`/api/items/${itemId}/messages`)
+      .then((saved) => {
+        // Negative ids keep them apart from the messages of this visit. The greeting stays first.
+        if (active) setMessages((m) => [m[0], ...saved.map((msg, i) => ({ ...msg, id: i - saved.length })), ...m.slice(1)]);
+      })
+      .catch(() => {}); // The chat also works without its history.
+    return () => {
+      active = false;
+    };
+  }, [itemId]);
 
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: true });
@@ -61,7 +81,12 @@ export default function Assistant() {
       method: 'POST',
       body: { itemId: item.id, description: text, lang: getLang(), today: toISO(today()) },
     })
-      .then((result) => setMessages((m) => [...m, { id: m.length, role: 'ai', result }]))
+      .then((result) => {
+        setMessages((m) => [...m, { id: m.length, role: 'ai', result }]);
+        void historyLoaded.current
+          .then(() => api(`/api/items/${item.id}/messages`, { method: 'POST', body: { text, result } }))
+          .catch(() => {}); // Not saved: the answer is still on the screen.
+      })
       .catch(() => setMessages((m) => [...m, { id: m.length, role: 'ai', text: t('db.error') }]))
       .finally(() => setThinking(false));
   };
