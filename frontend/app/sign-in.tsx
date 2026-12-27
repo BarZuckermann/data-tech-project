@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Logo } from '../src/components/Logo';
 import { Redirect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -74,9 +75,7 @@ export default function SignIn() {
       <LanguageToggle style={s.lang} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-          <View style={s.logo}>
-            <Ionicons name="shield-checkmark" size={36} color="#FFFFFF" />
-          </View>
+          <Logo size={64} stacked />
           <Text style={s.title}>{isSignUp ? t('auth.titleSignUp') : t('auth.titleSignIn')}</Text>
           <Text style={s.subtitle}>
             {isSignUp ? t('auth.subSignUp') : t('auth.subSignIn')}
@@ -198,15 +197,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   lang: { alignSelf: 'flex-end', marginTop: 8, marginHorizontal: 16 },
   scroll: { padding: 24, maxWidth: 480, width: '100%', alignSelf: 'center', flexGrow: 1, justifyContent: 'center' },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-  },
   title: { fontFamily: fonts.headline, fontSize: 28, color: colors.text, textAlign: 'center', marginTop: 20 },
   subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 6, marginBottom: 24 },
   tabs: {
