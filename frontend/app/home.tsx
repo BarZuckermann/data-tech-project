@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Logo } from '../src/components/Logo';
 import { Redirect, useRouter } from 'expo-router';
@@ -8,7 +9,9 @@ import { useAuth } from '../src/store/auth';
 import { useItems } from '../src/store/items';
 import { ItemCard, IconButton, LanguageToggle } from '../src/components/ui';
 import { t, useLang } from '../src/i18n';
-import { expiringSoon, statusLabel } from '../src/lib/warranty';
+import { expiringSoon, statusLabel, today, toISO } from '../src/lib/warranty';
+import { playSound } from '../src/lib/sounds';
+import { useBanner } from '../src/components/Banner';
 import { colors, fonts, radius, shadow } from '../src/theme';
 
 // Screen 1: Home Dashboard
@@ -18,11 +21,37 @@ export default function Home() {
   const { user } = useAuth();
   const router = useRouter();
 
+  const expiring = expiringSoon(items);
+  const showBanner = useBanner();
+
+  // Once a day, when the vault opens: tell the user that warranties end soon.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId || expiring.length === 0) return;
+    const key = `coveredai.expiryBanner.${userId}`;
+    const day = toISO(today());
+    AsyncStorage.getItem(key)
+      .then((last) => {
+        if (last === day) return;
+        void AsyncStorage.setItem(key, day);
+        showBanner({
+          text: expiring.length === 1 ? 'home.expiringOne' : 'home.expiringMany',
+          params: { count: expiring.length },
+          icon: 'time-outline',
+          tone: 'warning',
+          onPress: () => router.push('/reminders'),
+        });
+        playSound('alert');
+      })
+      .catch(() => {});
+    // Only when the screen opens, not when an item is added or edited.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
   if (!accepted) return <Redirect href="/" />;
 
   const active = items.filter((i) => !i.archived);
   const archived = items.filter((i) => i.archived);
-  const expiring = expiringSoon(items);
 
   return (
     <SafeAreaView style={s.root}>

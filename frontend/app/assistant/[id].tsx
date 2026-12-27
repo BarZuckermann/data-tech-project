@@ -14,6 +14,8 @@ import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, StringKey, t, useLang } from '../../src/i18n';
 import { motionAllowed, useAdjustments } from '../../src/lib/accessibility';
 import { goBack } from '../../src/lib/nav';
+import { playSound, setSounds, useSounds } from '../../src/lib/sounds';
+import { useBanner } from '../../src/components/Banner';
 
 /** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
 const dir = (rtl: boolean): TextStyle => ({ writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' });
@@ -76,6 +78,8 @@ export default function Assistant() {
   const { getItem } = useItems();
   const router = useRouter();
   const largeText = useAdjustments().textSize >= 150;
+  const sounds = useSounds();
+  const showBanner = useBanner();
   const item = getItem(id);
   const scroller = useRef<ScrollViewInstance>(null);
 
@@ -149,6 +153,7 @@ export default function Assistant() {
     const text = message.trim();
     if (!text || busy) return;
     add({ role: 'user', text });
+    playSound('send');
     setThinking(true);
     try {
       await Promise.all(saving.current.values()); // earlier faults are read from the saved chat
@@ -168,6 +173,7 @@ export default function Assistant() {
       const chosen = active.map((m) => (m.role === 'ai' ? m.result?.mentionRepeat : undefined)).find((v) => v !== undefined);
       if (result.letterRepeat && chosen !== undefined) result = withChoice(result, chosen);
       const id = add({ role: 'ai', result });
+      playSound('reply');
       saving.current.set(
         id,
         api<{ savedId?: string }>(`/api/items/${item.id}/messages`, { method: 'POST', body: { text, result, conversation: current } })
@@ -216,6 +222,18 @@ export default function Assistant() {
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </Pressable>
         <Text style={s.headerTitle}>{t('ai.title')}</Text>
+        <Pressable
+          onPress={() => {
+            if (sounds.all) setSounds({ chat: !sounds.chat });
+            else showBanner({ text: 'sounds.allOff', icon: 'volume-mute-outline', onPress: () => router.push('/account') });
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t(sounds.all && sounds.chat ? 'sounds.muteChat' : 'sounds.unmuteChat')}
+          hitSlop={8}
+          style={{ marginInlineEnd: 10 }}
+        >
+          <Ionicons name={sounds.all && sounds.chat ? 'volume-high-outline' : 'volume-mute-outline'} size={22} color={colors.text} />
+        </Pressable>
         <LanguageToggle />
       </View>
 
