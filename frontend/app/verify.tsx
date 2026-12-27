@@ -58,10 +58,29 @@ export default function Verify() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receiptUri]);
 
+  const [type, setType] = useState<ProductType | null>(null);
+  // Errors show once a field has been typed in, or for every field after a save attempt.
+  const [tried, setTried] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const touch = (field: string) => setTouched((v) => (v[field] ? v : { ...v, [field]: true }));
+  const show = (field: string) => tried || !!touched[field];
+
   const parsedDate = parseISO(date);
   const parsedMonths = Number(months);
   const monthsOk = Number.isInteger(parsedMonths) && parsedMonths > 0 && parsedMonths <= 240;
-  const valid = name.trim().length > 0 && brand.trim().length > 0 && !!parsedDate && monthsOk;
+  // "Future" uses the real date, not the demo clock, so a receipt from this week is accepted.
+  const isFuture = !!parsedDate && parsedDate.getTime() > realToday().getTime();
+
+  const nameError = !name.trim() ? t('verify.nameErr') : undefined;
+  const brandError = !brand.trim() ? t('verify.brandErr') : undefined;
+  const dateError = !parsedDate ? t('verify.dateErr') : isFuture ? t('verify.dateFuture') : undefined;
+  const monthsError = !months.trim() ? t('verify.monthsRequired') : !monthsOk ? t('verify.monthsErr') : undefined;
+  const valid = !nameError && !brandError && !dateError && !monthsError;
+
+  const pickType = (next: ProductType) => {
+    setType(next);
+    setMonths(String(SUGGESTED_MONTHS[next]));
+  };
 
   const fillSample = () => {
     setName('Dyson V15 Detect Vacuum');
@@ -74,6 +93,7 @@ export default function Verify() {
   };
 
   const save = async () => {
+    setTried(true);
     if (!valid) return;
     const data = {
       name: name.trim(),
@@ -150,30 +170,72 @@ export default function Verify() {
             </View>
           ) : null}
 
-          <Field label={t('verify.name')} value={name} onChangeText={setName} placeholder={t('verify.namePh')} />
-          <Field label={t('verify.brand')} value={brand} onChangeText={setBrand} placeholder={t('verify.brandPh')} />
+          <Field
+            label={t('verify.name')}
+            value={name}
+            onChangeText={setName}
+            onBlur={() => touch('name')}
+            placeholder={t('verify.namePh')}
+            error={show('name') ? nameError : undefined}
+          />
+          <Field
+            label={t('verify.brand')}
+            value={brand}
+            onChangeText={setBrand}
+            onBlur={() => touch('brand')}
+            placeholder={t('verify.brandPh')}
+            error={show('brand') ? brandError : undefined}
+          />
           <Field
             label={t('verify.date')}
             value={date}
-            onChangeText={setDate}
+            onChangeText={(v) => {
+              setDate(v);
+              touch('date');
+            }}
             placeholder="2024-12-02"
-            error={date.length > 0 && !parsedDate ? t('verify.dateErr') : undefined}
+            error={show('date') || isFuture ? dateError : undefined}
             keyboardType="numbers-and-punctuation"
           />
+
+          <Text style={s.label}>{t('verify.type')}</Text>
+          <View style={s.types}>
+            {PRODUCT_TYPES.map((p) => (
+              <Pressable
+                key={p}
+                onPress={() => pickType(p)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: type === p }}
+                style={[s.type, type === p && s.typeOn]}
+              >
+                <Text style={[s.typeText, type === p && s.typeTextOn]}>{t(`verify.type.${p}`)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {type ? <Text style={s.hint}>{t('verify.typeHint', { n: SUGGESTED_MONTHS[type] })}</Text> : null}
+
           <Field
             label={t('verify.months')}
             value={months}
-            onChangeText={setMonths}
+            onChangeText={(v) => {
+              setMonths(v);
+              touch('months');
+            }}
             placeholder="24"
             keyboardType="number-pad"
             inputRef={monthsInput}
-            error={months.length > 0 && !monthsOk ? t('verify.monthsErr') : undefined}
+            error={show('months') ? monthsError : undefined}
           />
           <Field label={t('verify.model')} value={model} onChangeText={setModel} placeholder={t('common.optional')} />
           <Field label={t('verify.serial')} value={serial} onChangeText={setSerial} placeholder={t('common.optional')} />
           <Field label={t('verify.store')} value={store} onChangeText={setStore} placeholder={t('common.optional')} />
 
-          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} disabled={!valid} style={{ marginTop: 8 }} />
+          {tried && !valid ? (
+            <Text style={s.formError} accessibilityRole="alert">
+              {t('verify.fixErrors')}
+            </Text>
+          ) : null}
+          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} style={{ marginTop: 8 }} />
           {!existing ? (
             <Pressable onPress={fillSample} accessibilityRole="button" style={s.link}>
               <Text style={s.linkText}>{t('verify.sample')}</Text>
@@ -226,6 +288,17 @@ export default function Verify() {
       </Modal>
     </SafeAreaView>
   );
+}
+
+// Common warranty lengths in Israel, offered as a starting point. The user can always change them.
+const PRODUCT_TYPES = ['phone', 'computer', 'tv', 'large', 'small', 'other'] as const;
+type ProductType = (typeof PRODUCT_TYPES)[number];
+const SUGGESTED_MONTHS: Record<ProductType, number> = { phone: 12, computer: 12, tv: 36, large: 36, small: 12, other: 12 };
+
+/** The real date on this device (the warranty demo clock stays pinned). */
+function realToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 function Field({
@@ -287,6 +360,20 @@ const s = StyleSheet.create({
   },
   error: { fontFamily: fonts.body, fontSize: 12, color: colors.badge.urgent.fg, marginTop: 4 },
   link: { alignItems: 'center', paddingVertical: 12 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  type: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  typeOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  typeText: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
+  typeTextOn: { color: '#FFFFFF' },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, marginBottom: 10 },
+  formError: { fontFamily: fonts.semi, fontSize: 13, color: colors.badge.urgent.fg, textAlign: 'center', marginTop: 4 },
   scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { backgroundColor: colors.canvas, borderRadius: 20, padding: 22, width: '100%', maxWidth: 400 },
   dialogTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text, marginBottom: 6 },
