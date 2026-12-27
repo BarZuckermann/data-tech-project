@@ -28,7 +28,7 @@ export default function Home() {
     <SafeAreaView style={s.root}>
       <View style={s.topBar}>
         <Logo size={30} />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', maxWidth: '100%' }}>
           <LanguageToggle style={{ marginHorizontal: 4 }} />
           <IconButton name="notifications-outline" label={t('home.reminders')} dot={expiring.length > 0} onPress={() => router.push('/reminders')} />
           <IconButton
@@ -108,7 +108,7 @@ export default function Home() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   topBar: {
-    flexDirection: 'row',
+    flexDirection: 'row', flexWrap: 'wrap', rowGap: 6,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,

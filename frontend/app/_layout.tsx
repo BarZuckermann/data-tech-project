@@ -10,6 +10,7 @@ import { Heebo_400Regular, Heebo_500Medium, Heebo_600SemiBold, Heebo_700Bold } f
 import { AuthProvider, useAuth } from '../src/store/auth';
 import { LanguageProvider } from '../src/i18n';
 import { ItemsProvider, useItems } from '../src/store/items';
+import { AccessibilityButton } from '../src/components/AccessibilityButton';
 import { colors } from '../src/theme';
 
 function Routes() {
@@ -23,24 +24,28 @@ function Routes() {
     );
   }
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="privacy" />
-      {/* Signed-out users only reach the terms gate and the sign-in screen. */}
-      <Stack.Protected guard={!user}>
-        <Stack.Screen name="sign-in" />
-        <Stack.Screen name="reset-password" />
-      </Stack.Protected>
-      <Stack.Protected guard={!!user}>
-        <Stack.Screen name="home" />
-        <Stack.Screen name="account" />
-        <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
-        <Stack.Screen name="verify" />
-        <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="item/[id]" />
-        <Stack.Screen name="assistant/[id]" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="accessibility" />
+        {/* Signed-out users only reach the terms gate and the sign-in screen. */}
+        <Stack.Protected guard={!user}>
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="reset-password" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!user}>
+          <Stack.Screen name="home" />
+          <Stack.Screen name="account" />
+          <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+          <Stack.Screen name="verify" />
+          <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="item/[id]" />
+          <Stack.Screen name="assistant/[id]" />
+        </Stack.Protected>
+      </Stack>
+      <AccessibilityButton />
+    </>
   );
 }
 

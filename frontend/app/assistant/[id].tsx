@@ -12,6 +12,7 @@ import { getLang } from '../../src/i18n';
 import { daysLeft, formatDate, today, toISO } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
 import { backIcon, StringKey, t, useLang } from '../../src/i18n';
+import { motionAllowed, useAdjustments } from '../../src/lib/accessibility';
 import { goBack } from '../../src/lib/nav';
 
 /** Right-to-left text for Hebrew, left-to-right otherwise, whatever the app language. */
@@ -74,6 +75,7 @@ export default function Assistant() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getItem } = useItems();
   const router = useRouter();
+  const largeText = useAdjustments().textSize >= 150;
   const item = getItem(id);
   const scroller = useRef<ScrollViewInstance>(null);
 
@@ -118,7 +120,7 @@ export default function Assistant() {
   }, [itemId]);
 
   useEffect(() => {
-    scroller.current?.scrollToEnd({ animated: true });
+    scroller.current?.scrollToEnd({ animated: motionAllowed() });
   }, [messages.length, thinking, current]);
 
   if (!item) {
@@ -273,7 +275,15 @@ export default function Assistant() {
           ) : null}
         </ScrollView>
 
-        <View style={s.quickReplies}>
+        {/* With large text the buttons scroll in one row, so the messages keep their space. */}
+        <ScrollView
+          horizontal={largeText}
+          scrollEnabled={largeText}
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={[s.quickReplies, largeText && { flexWrap: 'nowrap', width: 'auto', maxWidth: undefined }]}
+        >
           {QUICK_REPLIES.map((key) => (
             <Pressable
               key={key}
@@ -285,7 +295,7 @@ export default function Assistant() {
               <Text style={s.quickReplyText}>{t(key)}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
 
         <View style={s.inputBar}>
           <TextInput
@@ -382,8 +392,8 @@ function LetterCard({ text, lang }: { text: string; lang: ClaimResult['lang'] })
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   missing: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center', marginTop: 60 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
-  headerTitle: { flex: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  header: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
+  headerTitle: { flexGrow: 1, flexShrink: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   context: {
     flexDirection: 'row',
     alignItems: 'center',
