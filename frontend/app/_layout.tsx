@@ -29,6 +29,7 @@ function Routes() {
       {/* Signed-out users only reach the terms gate and the sign-in screen. */}
       <Stack.Protected guard={!user}>
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="reset-password" />
       </Stack.Protected>
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="home" />
