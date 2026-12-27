@@ -90,7 +90,7 @@ A merge into `dev` deploys the dev environment; a merge into `main` deploys prod
 
 | Service | Build | Start | Variables |
 |---|---|---|---|
-| `backend` | `npm run build` | `npm start` (migrate, then serve) | `DATABASE_URL` (Neon branch, pooled), `ALLOWED_ORIGINS=https://${{frontend.RAILWAY_PUBLIC_DOMAIN}}` |
+| `backend` | `npm run build` | `npm start` (migrate, then serve) | `DATABASE_URL` (Neon branch, pooled), `ALLOWED_ORIGINS=https://${{frontend.RAILWAY_PUBLIC_DOMAIN}}`, `GEMINI_API_KEY` (secret), optional `GEMINI_MODEL` (default `gemini-flash-lite-latest`) |
 | `frontend` | `npm run build` (`expo export --platform web`) | `npm start` (static server) | `EXPO_PUBLIC_API_URL=https://${{backend.RAILWAY_PUBLIC_DOMAIN}}` |
 
 Each frontend URL must also be a trusted domain in Neon Auth for its branch: `neon neon-auth domain add https://<frontend-domain> --branch <production|dev>`.
@@ -135,8 +135,9 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 ### Prototype notes
 
 - **Hebrew and English.** The language button (top of the terms, sign-in and home screens) switches the whole app, right-to-left in Hebrew. The assistant understands Hebrew and answers in Hebrew. Texts live in `frontend/src/i18n/strings.ts`.
-- **Mock AI.** The assistant is a keyword-based stand-in (`backend/src/assistant.ts`). Swap `evaluateClaim` for a model call later.
-- **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos).
+- **Assistant.** A keyword-based stand-in (`backend/src/assistant.ts`); swap `evaluateClaim` for a model call later. Quick-reply buttons send common faults in one tap, and each item's chat is saved in Neon and loaded again.
+- **Receipt scanning.** After a photo or upload (JPG, PNG or PDF), the verify screen sends it to `POST /api/scan`, which reads it with Gemini and pre-fills the form. The user checks every field before saving; if the scan fails, the details are typed in by hand ("Fill with sample data" is available for demos). When the receipt states no warranty period, a dialog offers the 12-month default, typing it in, or leaving it empty for now.
+- **Add-item form.** Clear errors for an empty name or brand, a bad or future purchase date, and a missing warranty. Product-type chips (phone, computer, TV, large or small appliance, other) suggest a warranty length.
 - **Demo clock.** "Today" is pinned to Nov 14, 2026 so the sample data matches the Stitch screens (Dyson = 18 days left). Set `USE_DEMO_CLOCK = false` in `frontend/src/lib/warranty.ts` to use the real date.
 - Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web.
 
@@ -146,12 +147,13 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 |---|---|
 | `frontend/app/` | Screens (Expo Router): `index` legal gate, `sign-in`, `home`, `add`, `verify`, `item/[id]`, `reminders`, `assistant/[id]` |
 | `frontend/src/lib/api.ts` | Calls the backend with the user's token |
+| `frontend/src/lib/scan.ts` | Sends a receipt to `/api/scan` |
 | `frontend/src/lib/neon.ts` | The Neon Auth client (its URL comes from the backend) |
 | `frontend/src/store/` | `auth.tsx` (sign-in state), `items.tsx` (items, via the backend) |
 | `frontend/src/i18n/` | Translations and the language switch |
 | `frontend/src/theme.ts`, `src/components/ui.tsx` | Design tokens and shared UI |
 | `backend/src/server.ts` | The API: routes, CORS, health check |
-| `backend/src/items.ts` · `assistant.ts` · `auth.ts` | Items per user · the assistant · JWT check |
+| `backend/src/items.ts` · `messages.ts` · `assistant.ts` · `scan.ts` · `auth.ts` | Items per user · saved chats · the assistant · receipt scanning with Gemini · JWT check |
 | `backend/src/migrate.ts`, `backend/db/migrations/` | Migration runner and the SQL schema |
 | `backend/neon.ts` | Neon project services (auth, Data API, storage, realtime) |
 
@@ -170,3 +172,4 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 
 - `main`: the stable, approved version. Deploys to Railway `production`.
 - `dev`: day-to-day work, merged into `main` after approval. Deploys to Railway `dev`.
+- `feature/<name>`: one branch per feature, from `dev`. Open a Pull Request into `dev` and ask a teammate to review it.
