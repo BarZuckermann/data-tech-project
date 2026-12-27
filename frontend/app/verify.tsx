@@ -6,16 +6,21 @@ import { Ionicons } from '@expo/vector-icons';
 import { useItems } from '../src/store/items';
 import { Button, LanguageToggle } from '../src/components/ui';
 import { scanReceipt } from '../src/lib/scan';
-import { addMonths, parseISO, toISO, today } from '../src/lib/warranty';
+import { addMonths, formatDate, parseISO, toISO, today } from '../src/lib/warranty';
+import type { WarrantyItem } from '../src/lib/warranty';
 import { colors, fonts, radius } from '../src/theme';
 import { backIcon, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
+import { playSound } from '../src/lib/sounds';
+import { useBanner } from '../src/components/Banner';
 
 // Screen 3: Scan Preview & Data Verification. Also used to edit an existing item (?id=...).
 export default function Verify() {
   useLang(); // re-render in the new language when it changes
   const { uri, mime, id } = useLocalSearchParams<{ uri?: string; mime?: string; id?: string }>();
-  const { getItem, addItem, updateItem } = useItems();
+  const { items, getItem, addItem, updateItem } = useItems();
+  const [duplicate, setDuplicate] = useState<WarrantyItem | null>(null);
+  const showBanner = useBanner();
   const router = useRouter();
   const existing = getItem(id);
 
@@ -29,6 +34,7 @@ export default function Verify() {
   const [model, setModel] = useState(existing?.model ?? '');
   const [serial, setSerial] = useState(existing?.serial ?? '');
   const [store, setStore] = useState(existing?.store ?? '');
+  const [price, setPrice] = useState(existing?.price != null ? String(existing.price) : '');
   const [date, setDate] = useState(existing?.purchaseDate ?? toISO(today()));
   const [months, setMonths] = useState(String(existing?.warrantyMonths ?? 24));
 
@@ -47,6 +53,8 @@ export default function Verify() {
         if (!r.productName && !r.brand && !r.purchaseDate) return setScan('failed');
         if (r.productName) setName((v) => v || r.productName!);
         if (r.brand) setBrand((v) => v || r.brand!);
+        if (r.store) setStore((v) => v || r.store!);
+        if (r.price !== null && r.price !== undefined) setPrice((v) => v || String(r.price));
         if (r.purchaseDate) setDate((v) => (v === initialDate || !v ? r.purchaseDate! : v));
         if (r.warrantyMonths) setMonths((v) => (v === '24' || !v ? String(r.warrantyMonths) : v));
         else setAskWarranty(true); // not on the receipt: let the user choose
@@ -63,6 +71,10 @@ export default function Verify() {
   const [type, setType] = useState<ProductType | null>(null);
   // Errors show once a field has been typed in, or for every field after a save attempt.
   const [tried, setTried] = useState(false);
+  // Locks saving while a request is on its way, so a double tap never saves twice. The ref locks at
+  // once (state only changes on the next render); the state shows the spinner.
+  const savingNow = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const touch = (field: string) => setTouched((v) => (v[field] ? v : { ...v, [field]: true }));
   const show = (field: string) => tried || !!touched[field];
@@ -76,7 +88,9 @@ export default function Verify() {
   const brandError = !brand.trim() ? t('verify.brandErr') : undefined;
   const dateError = !parsedDate ? t('verify.dateErr') : isFuture ? t('verify.dateFuture') : undefined;
   const monthsError = !months.trim() ? t('verify.monthsRequired') : !monthsOk ? t('verify.monthsErr') : undefined;
-  const valid = !nameError && !brandError && !dateError && !monthsError;
+  const parsedPrice = Number(price.trim().replace(/[₪,\s]/g, ''));
+  const priceError = price.trim() && (!Number.isFinite(parsedPrice) || parsedPrice < 0) ? t('verify.priceErr') : undefined;
+  const valid = !nameError && !brandError && !dateError && !monthsError && !priceError;
 
   const pickType = (next: ProductType) => {
     setType(next);
@@ -89,34 +103,49 @@ export default function Verify() {
     setModel('SV47');
     setSerial('D15-8X2K-4471');
     setStore('Electronics Hub');
+    setPrice('2499');
     setDate('2024-12-02');
     setMonths('24');
   };
 
-  const save = async () => {
+  const save = async (confirmedDuplicate = false) => {
     setTried(true);
-    if (!valid) return;
+    if (!valid || savingNow.current) return;
+    // Same product name and purchase date as an item already in the vault: ask before saving twice.
+    if (!confirmedDuplicate) {
+      const same = items.find(
+        (i) => i.id !== existing?.id && i.purchaseDate === date.trim() && i.name.trim().toLowerCase() === name.trim().toLowerCase(),
+      );
+      if (same) return setDuplicate(same);
+    }
     const data = {
       name: name.trim(),
       brand: brand.trim(),
       model: model.trim() || undefined,
       serial: serial.trim() || undefined,
       store: store.trim() || undefined,
+      price: price.trim() ? parsedPrice : null, // null clears a price when editing
       purchaseDate: date.trim(),
       warrantyMonths: parsedMonths,
       endDate: addMonths(date.trim(), parsedMonths),
       receiptUri,
       receiptMime,
     };
+    savingNow.current = true;
+    setSaving(true);
     if (existing) {
       await updateItem(existing.id, data);
       goBack(router);
     } else {
       try {
         await addItem(data);
+        showBanner({ text: 'banner.added', params: { name: data.name }, icon: 'checkmark-circle-outline' });
+        playSound('click');
         router.dismissTo('/home');
       } catch {
         // The store keeps the error and the home screen shows it; stay here so nothing is lost.
+        savingNow.current = false;
+        setSaving(false);
       }
     }
   };
@@ -206,7 +235,7 @@ export default function Verify() {
                 key={p}
                 onPress={() => pickType(p)}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: type === p }}
+                aria-checked={type === p}
                 style={[s.type, type === p && s.typeOn]}
               >
                 <Text style={[s.typeText, type === p && s.typeTextOn]}>{t(`verify.type.${p}`)}</Text>
@@ -230,13 +259,28 @@ export default function Verify() {
           <Field label={t('verify.model')} value={model} onChangeText={setModel} placeholder={t('common.optional')} />
           <Field label={t('verify.serial')} value={serial} onChangeText={setSerial} placeholder={t('common.optional')} />
           <Field label={t('verify.store')} value={store} onChangeText={setStore} placeholder={t('common.optional')} />
+          <Field
+            label={t('verify.price')}
+            value={price}
+            onChangeText={(v) => {
+              setPrice(v);
+              touch('price');
+            }}
+            placeholder={t('common.optional')}
+            keyboardType="decimal-pad"
+            error={show('price') ? priceError : undefined}
+          />
 
           {tried && !valid ? (
             <Text style={s.formError} accessibilityRole="alert">
               {t('verify.fixErrors')}
             </Text>
           ) : null}
-          <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={save} style={{ marginTop: 8 }} />
+          {saving ? (
+            <ActivityIndicator color={colors.primary} style={{ minHeight: 48, marginTop: 8 }} />
+          ) : (
+            <Button label={existing ? t('verify.saveChanges') : t('verify.save')} onPress={() => void save()} style={{ marginTop: 8 }} />
+          )}
           {!existing ? (
             <Pressable onPress={fillSample} accessibilityRole="button" style={s.link}>
               <Text style={s.linkText}>{t('verify.sample')}</Text>
@@ -249,6 +293,39 @@ export default function Verify() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal visible={!!duplicate} transparent animationType="fade" onRequestClose={() => setDuplicate(null)}>
+        <View style={s.scrim}>
+          <View style={s.dialog} accessibilityRole="alert">
+            <Text style={s.dialogTitle}>{t('verify.duplicate.title')}</Text>
+            {duplicate ? <Text style={s.dialogItem}>{duplicate.name}</Text> : null}
+            <Text style={s.dialogBody}>{duplicate ? t('verify.duplicate.body', { date: formatDate(duplicate.purchaseDate) }) : ''}</Text>
+            <Button
+              label={t('verify.duplicate.save')}
+              onPress={() => {
+                setDuplicate(null);
+                void save(true);
+              }}
+            />
+            <Pressable accessibilityRole="button" style={s.dialogOption} onPress={() => setDuplicate(null)}>
+              <Text style={s.dialogOptionText}>{t('verify.duplicate.back')}</Text>
+            </Pressable>
+            {duplicate ? (
+              <Pressable
+                accessibilityRole="button"
+                style={s.dialogOption}
+                onPress={() => {
+                  const id = duplicate.id;
+                  setDuplicate(null);
+                  router.replace({ pathname: '/item/[id]', params: { id } });
+                }}
+              >
+                <Text style={s.dialogOptionText}>{t('verify.duplicate.view')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={askWarranty} transparent animationType="fade" onRequestClose={() => setAskWarranty(false)}>
         <View style={s.scrim}>
@@ -320,13 +397,13 @@ function Field({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   header: {
-    flexDirection: 'row',
+    flexDirection: 'row', flexWrap: 'wrap', rowGap: 6,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
-  headerTitle: { flex: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
+  headerTitle: { flexGrow: 1, flexShrink: 1, marginHorizontal: 8, textAlign: 'center', fontFamily: fonts.headline, fontSize: 18, color: colors.text },
   scroll: { padding: 20, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },
   preview: { height: 220, backgroundColor: '#EDEDEA', borderRadius: radius.card, overflow: 'hidden', marginBottom: 14 },
   image: { width: '100%', height: 220 },
@@ -372,6 +449,7 @@ const s = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { backgroundColor: colors.canvas, borderRadius: 20, padding: 22, width: '100%', maxWidth: 400 },
   dialogTitle: { fontFamily: fonts.headline, fontSize: 18, color: colors.text, marginBottom: 6 },
+  dialogItem: { fontFamily: fonts.semi, fontSize: 15, color: colors.text, marginBottom: 4 },
   dialogBody: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginBottom: 16 },
   dialogOption: {
     alignItems: 'center',

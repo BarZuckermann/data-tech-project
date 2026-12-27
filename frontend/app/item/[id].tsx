@@ -7,7 +7,7 @@ import { useItems } from '../../src/store/items';
 import { Button, LanguageToggle, StatusBadge } from '../../src/components/ui';
 import { daysLeft, elapsedFraction, formatDate, statusOf } from '../../src/lib/warranty';
 import { colors, fonts, radius, shadow } from '../../src/theme';
-import { backIcon, t, useLang } from '../../src/i18n';
+import { backIcon, getLang, t, useLang } from '../../src/i18n';
 import { goBack } from '../../src/lib/nav';
 
 // Screen 4: Product Master Detail View
@@ -38,6 +38,7 @@ export default function ItemDetail() {
     [t('item.serial'), item.serial],
     [t('item.purchaseDate'), formatDate(item.purchaseDate)],
     [t('item.store'), item.store],
+    [t('item.price'), item.price != null ? formatPrice(item.price) : undefined],
     [t('item.term'), t('item.months', { count: item.warrantyMonths })],
   ];
   const isImage = !!item.receiptUri && !!item.receiptMime?.startsWith('image/');
@@ -68,9 +69,11 @@ export default function ItemDetail() {
           <Text style={s.coverageText}>
             {left < 0
               ? t('item.ended', { date: formatDate(item.endDate) })
-              : left === 1
-                ? t('item.endsOne', { date: formatDate(item.endDate) })
-                : t('item.endsMany', { date: formatDate(item.endDate), count: left })}
+              : left === 0
+                ? t('status.endsToday')
+                : left === 1
+                  ? t('item.endsOne', { date: formatDate(item.endDate) })
+                  : t('item.endsMany', { date: formatDate(item.endDate), count: left })}
           </Text>
         </View>
 
@@ -160,7 +163,7 @@ export default function ItemDetail() {
               <Image source={{ uri: item.receiptUri }} style={{ width: '100%', height: 600 }} resizeMode="contain" />
             </ScrollView>
           ) : (
-            <Text style={s.viewerText}>PDF receipts are stored but cannot be previewed in this prototype.</Text>
+            <Text style={s.viewerText}>{t('item.pdfNoPreview')}</Text>
           )}
         </View>
       </Modal>
@@ -199,3 +202,8 @@ const s = StyleSheet.create({
   viewerClose: { position: 'absolute', top: 40, right: 20, zIndex: 2, padding: 8 },
   viewerText: { fontFamily: fonts.body, color: '#FFFFFF', textAlign: 'center', padding: 32 },
 });
+
+/** ₪1,299 or ₪1,299.90, in the app's language. */
+function formatPrice(value: number): string {
+  return `₪${value.toLocaleString(getLang() === 'he' ? 'he-IL' : 'en-US', { maximumFractionDigits: 2 })}`;
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -64,18 +64,20 @@ export default function AddItemSheet() {
           <Text style={s.title}>{t('add.title')}</Text>
           <LanguageToggle />
         </View>
-        {options.map((o) => (
-          <Pressable key={o.title} onPress={o.onPress} accessibilityRole="button" style={({ pressed }) => [s.option, pressed && { opacity: 0.8 }]}>
-            <View style={s.iconWrap}>
-              <Ionicons name={o.icon} size={24} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.optTitle}>{o.title}</Text>
-              <Text style={s.optSub}>{o.sub}</Text>
-            </View>
-            <Ionicons name={forwardIcon()} size={18} color={colors.muted} />
-          </Pressable>
-        ))}
+        <ScrollView style={{ flexShrink: 1 }}>
+          {options.map((o) => (
+            <Pressable key={o.title} onPress={o.onPress} accessibilityRole="button" style={({ pressed }) => [s.option, pressed && { opacity: 0.8 }]}>
+              <View style={s.iconWrap}>
+                <Ionicons name={o.icon} size={24} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.optTitle}>{o.title}</Text>
+                <Text style={s.optSub}>{o.sub}</Text>
+              </View>
+              <Ionicons name={forwardIcon()} size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+        </ScrollView>
         {error ? <Text style={s.error}>{error}</Text> : null}
         <Pressable onPress={() => goBack(router)} accessibilityRole="button" style={s.cancel}>
           <Text style={s.cancelText}>{t('common.cancel')}</Text>
@@ -88,6 +90,7 @@ export default function AddItemSheet() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: {
+    maxHeight: '94%',
     backgroundColor: colors.canvas,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

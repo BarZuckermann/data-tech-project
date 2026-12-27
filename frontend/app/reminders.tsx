@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Switch, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,10 +9,12 @@ import { daysLeft, expiringSoon, formatDate, WarrantyItem } from '../src/lib/war
 import { colors, fonts, radius, shadow } from '../src/theme';
 import { t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
+import { api } from '../src/lib/api';
+import { useAuth } from '../src/store/auth';
 
 // Screen 5: Expiration Reminders Drawer
 export default function Reminders() {
-  useLang(); // re-render in the new language when it changes
+  const { lang } = useLang(); // re-render in the new language when it changes
   const { items } = useItems();
   const router = useRouter();
   const expiring = expiringSoon(items);
@@ -48,7 +50,7 @@ export default function Reminders() {
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 }}>
           <Text style={s.title}>{t('rem.title')}</Text>
           <Text style={s.sub}>{t('rem.sub')}</Text>
         </View>
@@ -67,15 +69,68 @@ export default function Reminders() {
             <Group title={t('rem.within30')} list={within30} />
           </>
         )}
+        <EmailReminders lang={lang} />
         <Text style={s.footer}>{t('rem.footer')}</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+/** The switch for reminder emails. Hidden when the server has no email service. */
+function EmailReminders({ lang }: { lang: 'he' | 'en' }) {
+  const { user } = useAuth();
+  const [on, setOn] = useState<boolean>(); // undefined: not loaded, or not available
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api<{ reminderEmails: boolean; available: boolean }>('/api/settings')
+      .then((r) => active && r.available && setOn(r.reminderEmails))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const save = (next: boolean) => api('/api/settings', { method: 'PATCH', body: { reminderEmails: next, lang } });
+
+  // The emails follow the language of the app.
+  useEffect(() => {
+    if (on) void save(true).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
+  if (on === undefined) return null;
+
+  const change = async (next: boolean) => {
+    setOn(next);
+    setFailed(false);
+    try {
+      await save(next);
+    } catch {
+      setOn(!next);
+      setFailed(true);
+    }
+  };
+
+  return (
+    <View style={s.emailCard}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.emailTitle}>{t('rem.email')}</Text>
+        <Text style={s.emailText}>{t('rem.emailSub', { email: user?.email ?? '' })}</Text>
+        {failed ? <Text style={[s.emailText, { color: colors.badge.expired.fg }]} accessibilityRole="alert">{t('rem.emailFailed')}</Text> : null}
+      </View>
+      <Switch value={on} onValueChange={change} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel={t('rem.email')} />
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  emailCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radius.card, padding: 16, marginTop: 8, marginBottom: 8, ...shadow },
+  emailTitle: { fontFamily: fonts.semi, fontSize: 15, color: colors.text },
+  emailText: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: 2 },
   root: { flex: 1, backgroundColor: colors.canvas },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, justifyContent: 'space-between', alignItems: 'flex-start', padding: 20, paddingBottom: 8 },
   title: { fontFamily: fonts.headline, fontSize: 24, color: colors.text },
   sub: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 4 },
   scroll: { padding: 20, paddingBottom: 48, maxWidth: 560, width: '100%', alignSelf: 'center' },

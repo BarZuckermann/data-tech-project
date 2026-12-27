@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,9 @@ import { Heebo_400Regular, Heebo_500Medium, Heebo_600SemiBold, Heebo_700Bold } f
 import { AuthProvider, useAuth } from '../src/store/auth';
 import { LanguageProvider } from '../src/i18n';
 import { ItemsProvider, useItems } from '../src/store/items';
+import { AccessibilityButton } from '../src/components/AccessibilityButton';
+import { BannerProvider } from '../src/components/Banner';
+import { prepareSounds } from '../src/lib/sounds';
 import { colors } from '../src/theme';
 
 function Routes() {
@@ -23,21 +26,28 @@ function Routes() {
     );
   }
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
-      <Stack.Screen name="index" />
-      {/* Signed-out users only reach the terms gate and the sign-in screen. */}
-      <Stack.Protected guard={!user}>
-        <Stack.Screen name="sign-in" />
-      </Stack.Protected>
-      <Stack.Protected guard={!!user}>
-        <Stack.Screen name="home" />
-        <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
-        <Stack.Screen name="verify" />
-        <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="item/[id]" />
-        <Stack.Screen name="assistant/[id]" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="accessibility" />
+        {/* Signed-out users only reach the terms gate and the sign-in screen. */}
+        <Stack.Protected guard={!user}>
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="reset-password" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!user}>
+          <Stack.Screen name="home" />
+          <Stack.Screen name="account" />
+          <Stack.Screen name="add" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+          <Stack.Screen name="verify" />
+          <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="item/[id]" />
+          <Stack.Screen name="assistant/[id]" />
+        </Stack.Protected>
+      </Stack>
+      <AccessibilityButton />
+    </>
   );
 }
 
@@ -53,6 +63,7 @@ export default function RootLayout() {
     Heebo_600SemiBold,
     Heebo_700Bold,
   });
+  useEffect(prepareSounds, []);
   if (!fontsLoaded) return null;
   return (
     <SafeAreaProvider>
@@ -60,7 +71,9 @@ export default function RootLayout() {
         <ItemsProvider>
           <StatusBar style="dark" />
           <LanguageProvider>
-            <Routes />
+            <BannerProvider>
+              <Routes />
+            </BannerProvider>
           </LanguageProvider>
         </ItemsProvider>
       </AuthProvider>

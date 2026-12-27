@@ -52,13 +52,16 @@ export default function LegalGate() {
         <Pressable
           onPress={() => setChecked((c) => !c)}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
+          aria-checked={checked}
           style={s.checkRow}
         >
           <View style={[s.box, checked && s.boxOn]}>
             {checked ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
           </View>
           <Text style={s.checkText}>{t('legal.agree')}</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link" style={s.privacy}>
+          <Text style={s.privacyText}>{t('privacy.title')}</Text>
         </Pressable>
 
         <Button
@@ -75,6 +78,8 @@ export default function LegalGate() {
 }
 
 const s = StyleSheet.create({
+  privacy: { alignSelf: 'center', paddingBottom: 18 },
+  privacyText: { fontFamily: fonts.semi, fontSize: 14, color: colors.primary },
   root: { flex: 1, backgroundColor: colors.canvas },
   lang: { alignSelf: 'flex-end', marginTop: 8, marginHorizontal: 16 },
   scroll: { padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center', flexGrow: 1, justifyContent: 'center' },
