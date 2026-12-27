@@ -11,7 +11,7 @@ export const colors = {
   canvas: color('canvas', '#F7F7F5'),
   card: '#FFFFFF',
   text: color('text', '#1F2A27'),
-  muted: color('muted', '#6B7571'),
+  muted: color('muted', '#5F6965'),
   border: color('border', '#E4E6E2'),
   scrim: 'rgba(20, 28, 25, 0.45)',
   badge: {
@@ -19,7 +19,7 @@ export const colors = {
     soon: { bg: color('soon-bg', '#FBEFD5'), fg: color('soon-fg', '#8A5A00') },
     urgent: { bg: color('urgent-bg', '#F6E1DF'), fg: color('urgent-fg', '#9B3B34') },
     expired: { bg: color('urgent-bg', '#F6E1DF'), fg: color('urgent-fg', '#9B3B34') },
-    archived: { bg: color('archived-bg', '#ECECEA'), fg: color('archived-fg', '#6B7571') },
+    archived: { bg: color('archived-bg', '#ECECEA'), fg: color('archived-fg', '#5F6965') },
   },
 } as const;
 

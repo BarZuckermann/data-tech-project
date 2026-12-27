@@ -52,7 +52,7 @@ export default function LegalGate() {
         <Pressable
           onPress={() => setChecked((c) => !c)}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
+          aria-checked={checked}
           style={s.checkRow}
         >
           <View style={[s.box, checked && s.boxOn]}>

@@ -88,7 +88,7 @@ export default function SignIn() {
                 key={m}
                 onPress={() => switchMode(m)}
                 accessibilityRole="tab"
-                accessibilityState={{ selected: mode === m }}
+                aria-selected={mode === m}
                 style={[s.tab, mode === m && s.tabOn]}
               >
                 <Text style={[s.tabText, mode === m && s.tabTextOn]}>{m === 'signIn' ? t('auth.tabSignIn') : t('auth.tabSignUp')}</Text>

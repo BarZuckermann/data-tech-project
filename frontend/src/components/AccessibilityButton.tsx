@@ -25,7 +25,7 @@ export function AccessibilityButton() {
           onPress={() => setOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('a11y.open')}
-          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           style={({ pressed }) => [s.button, pressed && { opacity: 0.85 }]}
         >
           <Ionicons name="accessibility" size={24} color="#FFFFFF" />
@@ -35,7 +35,7 @@ export function AccessibilityButton() {
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <View style={s.scrim}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('common.close')} tabIndex={-1} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={close} aria-hidden tabIndex={-1} />
           <View style={s.sheet} accessibilityLabel={t('a11y.title')}>
             <View style={s.titleRow}>
               <Text style={s.title} accessibilityRole="header">{t('a11y.title')}</Text>

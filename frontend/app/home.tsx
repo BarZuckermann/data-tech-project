@@ -143,7 +143,7 @@ export default function Home() {
                   key={key}
                   onPress={() => setSort(key)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: sort === key }}
+                  aria-checked={sort === key}
                   style={[s.sortChip, sort === key && s.sortChipOn]}
                 >
                   <Text style={[s.sortText, sort === key && s.sortTextOn]}>{t(`home.sort.${key}`)}</Text>
@@ -214,7 +214,7 @@ const s = StyleSheet.create({
     borderRadius: radius.card,
     paddingHorizontal: 12,
   },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text, paddingVertical: 10, marginHorizontal: 8 },
+  searchInput: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 15, color: colors.text, paddingVertical: 10, marginHorizontal: 8 },
   sortRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   sortLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, marginInlineEnd: 2 },
   sortChip: {
