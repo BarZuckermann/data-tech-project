@@ -121,7 +121,7 @@ npx expo start --web
 
 | Method | Path | |
 |---|---|---|
-| `GET` | `/health` | Railway health check; also checks the database |
+| `GET` | `/health` | Railway health check. Does not query the database, so Neon can sleep |
 | `GET` | `/api/config` | Public: the Neon Auth URL for this environment |
 | `GET` | `/api/items` | The user's items (a new account gets the sample items once) |
 | `GET` / `PATCH` | `/api/settings` | Reminder emails on or off, and their language |
@@ -146,7 +146,7 @@ Every `/api/items`, `/api/assistant` and `/api/scan` call needs `Authorization: 
 - **Add-item form.** Clear errors for an empty name or brand, a bad or future purchase date, and a missing warranty. Product-type chips (phone, computer, TV, large or small appliance, other) suggest a warranty length.
 - **Real date.** "Today" is the date on the user's device (`today()` in `frontend/src/lib/warranty.ts`), refreshed whenever the app is opened or returned to. The sample items have fixed dates, so their days left differ from the Stitch screens, which show Nov 14, 2026.
 - **Sounds and banners.** Short sounds when an item is added, when warranties end soon (once a day, with a banner) and in the chat. A switch in "My account" turns them all off, and the speaker in the chat mutes only the chat (`frontend/src/lib/sounds.ts`). Browsers block sounds until the first tap on the page.
-- Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web. Users can also turn on **reminder emails** on the Reminders screen (`backend/src/reminders.ts`, sent with Brevo). They need `BREVO_API_KEY` and `REMINDER_FROM_EMAIL` (a sender verified in Brevo) on the backend in Railway; without them the switch is hidden and nothing is sent.
+- Reminders (30 and 7 days before expiry) are local notifications on iOS/Android; they are skipped on web. Users can also turn on **reminder emails** on the Reminders screen (`backend/src/reminders.ts`, sent with Brevo at 9:00 and 17:00 Israel time). They need `BREVO_API_KEY` and `REMINDER_FROM_EMAIL` (a sender verified in Brevo) on the backend in Railway; without them the switch is hidden and nothing is sent.
 
 ### Code map
 
