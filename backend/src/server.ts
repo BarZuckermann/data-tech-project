@@ -3,7 +3,6 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { serve } from '@hono/node-server';
 import { ALLOWED_ORIGINS, NEON_AUTH_BASE_URL, PORT } from './env.js';
-import { sql } from './db.js';
 import { items } from './items.js';
 import { messages } from './messages.js';
 import { account } from './account.js';
@@ -26,15 +25,9 @@ app.use(
   }),
 );
 
-// Railway's health check, and a quick way to see that the database answers.
-app.get('/health', async (c) => {
-  try {
-    await sql.query('SELECT 1');
-    return c.json({ ok: true, database: 'up' });
-  } catch {
-    return c.json({ ok: false, database: 'down' }, 503);
-  }
-});
+// Railway's health check. It must not touch the database: Railway calls it again and again, and
+// each query keeps Neon awake, which used up the plan's monthly compute hours.
+app.get('/health', (c) => c.json({ ok: true }));
 
 // Public settings the app needs before sign-in: where Neon Auth lives for this environment.
 app.get('/api/config', (c) => c.json({ authUrl: NEON_AUTH_BASE_URL }));
