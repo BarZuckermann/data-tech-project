@@ -9,9 +9,8 @@ import { APP_URL, BREVO_API_KEY, REMINDER_FROM_EMAIL } from './env.js';
 
 const configured = Boolean(BREVO_API_KEY && REMINDER_FROM_EMAIL);
 const TIME_ZONE = 'Asia/Jerusalem';
-const SEND_FROM_HOUR = 9;
-const SEND_UNTIL_HOUR = 20;
-const CHECK_EVERY_MS = 30 * 60 * 1000;
+const SEND_HOURS = [9, 17];
+const CHECK_CLOCK_MS = 15 * 60 * 1000;
 
 type Lang = 'he' | 'en';
 type Due = { item_id: string; days: number; name: string; end_date: string; left: number; user_id: string; email: string; user_name: string; lang: Lang };
@@ -37,7 +36,7 @@ async function claimDue(): Promise<Due[]> {
   )) as Due[];
 }
 
-/** Gives back reminders whose email failed, so the next check tries them again. */
+/** Gives back reminders whose email failed, so the next slot tries them again. */
 async function release(items: Due[]): Promise<void> {
   for (const i of items) await sql.query(`DELETE FROM sent_reminders WHERE item_id = $1 AND days = $2 AND end_date = $3`, [i.item_id, i.days, i.end_date]);
 }
@@ -101,22 +100,31 @@ export async function sendDueReminders(): Promise<void> {
   }
 }
 
-/** Checks for due reminders now and every half hour, sending only during the day in Israel. */
+/** The sending slot (like "2026-12-31 9") that a moment falls in, or undefined outside the sending hours. */
+export function sendingSlot(now: Date): string | undefined {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(now);
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: TIME_ZONE }).format(now));
+  return SEND_HOURS.includes(hour) ? `${day} ${hour}` : undefined;
+}
+
+/**
+ * Sends due reminders twice a day, at SEND_HOURS in Israel. The timer only looks at the clock; the
+ * database is asked once per slot, so it can sleep the rest of the day.
+ */
 export function startReminders(): void {
   if (!configured) {
     console.log('email reminders are off: BREVO_API_KEY or REMINDER_FROM_EMAIL is not set');
     return;
   }
-  let running = false;
+  let lastSlot: string | undefined;
   const check = async () => {
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: TIME_ZONE }).format(new Date()));
-    if (running || hour < SEND_FROM_HOUR || hour >= SEND_UNTIL_HOUR) return;
-    running = true;
+    const slot = sendingSlot(new Date());
+    if (!slot || slot === lastSlot) return;
+    lastSlot = slot;
     await sendDueReminders().catch((err) => console.error('reminders check failed:', err instanceof Error ? err.message : err));
-    running = false;
   };
   void check();
-  setInterval(check, CHECK_EVERY_MS);
+  setInterval(check, CHECK_CLOCK_MS);
 }
 
 export const settings = new Hono<AuthEnv>();
