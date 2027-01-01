@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius } from '../src/theme';
-import { forwardIcon, t, useLang } from '../src/i18n';
+import { forwardIcon, isRTL, t, useLang } from '../src/i18n';
 import { goBack } from '../src/lib/nav';
 import { LanguageToggle } from '../src/components/ui';
 
@@ -59,7 +59,6 @@ export default function AddItemSheet() {
     <View style={s.root}>
       <Pressable style={StyleSheet.absoluteFill} onPress={() => goBack(router)} accessibilityLabel={t('common.close')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
-        <View style={s.handle} />
         <View style={s.titleRow}>
           <Text style={s.title}>{t('add.title')}</Text>
           <LanguageToggle />
@@ -72,7 +71,7 @@ export default function AddItemSheet() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.optTitle}>{o.title}</Text>
-                <Text style={s.optSub}>{o.sub}</Text>
+                <Text style={[s.optSub, { writingDirection: isRTL() ? 'rtl' : 'ltr' }]}>{o.sub}</Text>
               </View>
               <Ionicons name={forwardIcon()} size={18} color={colors.muted} />
             </Pressable>
@@ -88,20 +87,18 @@ export default function AddItemSheet() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
+  root: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 16 },
   sheet: {
     maxHeight: '94%',
     backgroundColor: colors.canvas,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderRadius: 24,
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 12,
+    paddingTop: 20,
+    paddingBottom: 8,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
   },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center', marginBottom: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   title: { fontFamily: fonts.headline, fontSize: 20, color: colors.text },
   option: {
