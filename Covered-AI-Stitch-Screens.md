@@ -29,6 +29,10 @@
 | Expiring ≤ 7 days / Expired | Muted red |
 | Archived | Gray |
 
+Every badge also shows its status in text, so status isn't conveyed by color alone. An icon next to the text (✓ Active · ⏳ ≤30 days · ⚠ ≤7 days · ✕ Expired · 🗄 Archived) is planned.
+
+**Accessibility (IS 5568 / WCAG 2.0 AA):** all screens should follow [ACCESSIBILITY.md](ACCESSIBILITY.md). Checked contrast: `#2F5D50` on `#F7F7F5` is 6.99:1 and white on `#2F5D50` is 7.49:1, both passing AA. Badge text passes too: amber 5.2:1, red 5.46:1. Touch targets should be at least 44pt/48dp.
+
 ---
 
 ## Screens
@@ -99,6 +103,17 @@
 - Disclaimer: "AI-generated draft, not legal advice."
 - Message input: "Describe the problem…"
 
+### Screen 7 — Accessibility Statement
+- Reached from the accessibility menu, which is on every screen of the web app.
+- Title "Accessibility statement", then short text sections:
+  - **Our goal:** the app works toward IS 5568 (WCAG) level AA. It was not checked by an expert, so it does not claim to meet the standard in full.
+  - **What the app offers:** the menu and its options.
+  - **What is still missing:** a short, honest list.
+  - **Found a problem?** with a **Report a problem** button.
+  - "Last updated: [date]" at the bottom.
+- Text-only layout with no decorative images, so it stays readable at 200% text size.
+- Built directly in the app. More in [ACCESSIBILITY.md](ACCESSIBILITY.md#5-accessibility-statement).
+
 ---
 
 ## User Flow
@@ -109,13 +124,14 @@ Screen 1 ── "+" ──▶ Screen 2 (Ingestion sheet) ── Capture/Upload �
 Screen 1 ── tap item ──▶ Screen 4 (Detail) ── Ask AI ──▶ Screen 6 (AI Assistant)
 Screen 1 ── bell ──▶ Screen 5 (Reminders) ── View details ──▶ Screen 4
                                           └─ Check coverage ──▶ Screen 6
+Any screen ── accessibility menu ──▶ Screen 7
 ```
 
 ---
 
 ## Generation Status (checked 2026-11-22)
 
-All 7 screens exist in the Stitch project. Each screenshot was reviewed against the spec above.
+Screens 0–6 exist in the Stitch project. Each screenshot was reviewed against the spec above.
 
 | Screen | Screen ID | Status |
 |---|---|---|
@@ -126,6 +142,7 @@ All 7 screens exist in the Stitch project. Each screenshot was reviewed against 
 | 4 — Product Master Detail View | `35ec7deabcf04d36a39e700b302c59f6` | ✅ Matches spec |
 | 5 — Expiration Reminders Drawer | `0ba6e6367fd9480ba2861f180b37209a` | ✏️ Edit sent: subtitle no longer mentions "renew coverage" (out of MVP scope) |
 | 6 — Warranty AI Assistant & Claim Drafter | `0ac707d81e9246d3a77b464a9e10fe28` | ✏️ Edit sent: removed "Send Email" / "Export PDF" (PRD Phase 1 has no mailbox integration; copy only), removed "98% match", fixed overlapping fade caption |
+| 7 — Accessibility Statement | — | Built directly in the app, not designed in Stitch |
 
 **Local screenshots:** [`stitch-screens/`](stitch-screens/) contains a PNG of each screen, taken 2026-11-22 *before* the ✏️ edits.
 
